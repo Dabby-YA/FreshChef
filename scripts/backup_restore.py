@@ -20,16 +20,16 @@ from urllib.parse import urlsplit
 
 ROOT = Path(__file__).resolve().parents[1]
 VERSION = "freshchef-modern-backup-v1"
-REVISION = "0001"
+REVISION = "0002"
 SOURCE_DEFAULT = "freshchef-modern"
 RESTORE_PREFIX = "freshchef-modern-restore"
 NAME = re.compile(r"[a-z0-9][a-z0-9_-]{0,62}\Z")
 AVATAR = re.compile(r"[0-9a-f]{48}\.jpg\Z")
 SHA = re.compile(r"[0-9a-f]{64}\Z")
 MAX_AVATAR = 5 * 1024 * 1024
-# 固定 baseline 的 29 業務表（另含 1 張 migration 表）；拒絕未知結構。
-TABLES = tuple(sorted(re.findall(r"^CREATE TABLE ([a-z_]+) \(", (ROOT/"database/001_schema.sql").read_text(encoding="utf-8"), re.M) + ["alembic_version"]))
-assert len(TABLES) == 30
+# 固定 Batch 17 的 33 業務表（另含 1 張 migration 表）；拒絕未知結構。
+TABLES = tuple(sorted(re.findall(r"^CREATE TABLE ([a-z_]+) \(", "\n".join((ROOT/f).read_text(encoding="utf-8") for f in ("database/001_schema.sql","database/002_recipe_classifications.sql")), re.M) + ["alembic_version"]))
+assert len(TABLES) == 34
 TABLE_SQL = "SELECT COALESCE(json_agg(tablename ORDER BY tablename),'[]'::json) FROM pg_tables WHERE schemaname='public'"
 COUNT_SQL = "SELECT json_build_object(" + ",".join(f"'{t}', (SELECT count(*) FROM public.{t})" for t in TABLES) + ")"
 AVATAR_SQL = "SELECT COALESCE(json_agg(DISTINCT avatar_url ORDER BY avatar_url),'[]'::json) FROM public.users WHERE avatar_url IS NOT NULL"
@@ -226,7 +226,7 @@ class DockerDB:
 
     def snapshot(self):
         actual=json.loads(self.sql(TABLE_SQL))
-        require(isinstance(actual,list) and len(actual)==len(TABLES) and set(actual)==set(TABLES),"30 張表（含 Alembic）與 baseline 不符")
+        require(isinstance(actual,list) and len(actual)==len(TABLES) and set(actual)==set(TABLES),"34 張表（含 Alembic）與 baseline 不符")
         require(self.sql("SELECT version_num FROM public.alembic_version")==REVISION,"Alembic revision 不符")
         return {"counts":table_counts(json.loads(self.sql(COUNT_SQL))),"avatars":avatar_names(json.loads(self.sql(AVATAR_SQL)))}
 
@@ -336,7 +336,7 @@ def main():
         else:
             require(args.confirm_trusted_backup,"只還原自己信任的備份，需 --confirm-trusted-backup")
             m=restore_bundle(DockerDB(args.restore_project,restore=True),args.backup,args.avatars_output)
-        print(f"PASS {args.command}：30 張表（含 Alembic），{len(m['avatars'])} 個關聯頭像")
+        print(f"PASS {args.command}：34 張表（含 Alembic），{len(m['avatars'])} 個關聯頭像")
         if args.command=="verify": print("文件與 checksum 已核對；尚不代表 pg_restore 實際通過。")
         return 0
     except (BackupError,OSError,ValueError,KeyError,TypeError) as exc:

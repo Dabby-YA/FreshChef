@@ -21,7 +21,7 @@ def recipe_candidate(tool_id: int) -> dict:
     return {"title": RECIPE_NAME, "difficulty": "easy", "minutes": 10,
             "ingredients": [{"name": "雞蛋", "quantity": 2, "unit": "顆"},
                             {"name": "番茄", "quantity": 1, "unit": "顆"}],
-            "steps": ["合成測試步驟，不作料理指導"], "kitchenware_ids": [tool_id], "warnings": []}
+            "steps": ["合成測試步驟，不作料理指導"], "kitchenware_ids": [tool_id], "warnings": [], "cuisine_codes":["taiwanese"], "method_codes":["stir_fry"]}
 
 
 def stamp():

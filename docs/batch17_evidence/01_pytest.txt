@@ -1,0 +1,17 @@
+........................................................................ [ 25%]
+................................................................................ [ 53%]
+...............ssssssssss............... [ 68%]
+................................................ [ 85%]
+..........................................                                       [100%]
+=========================== short test summary info ============================
+SKIPPED [1] tests/test_pg_household.py:13: 須明確啟用 PostgreSQL 獨立驗收
+SKIPPED [1] tests/test_pg_inventory.py:15: 須明確啟用 PostgreSQL 獨立驗收
+SKIPPED [1] tests/test_pg_meal_plans.py:11: 須明確啟用獨立 PostgreSQL 驗收
+SKIPPED [1] tests/test_pg_nutrition.py:13: 須明確啟用獨立 PostgreSQL 驗收
+SKIPPED [1] tests/test_pg_prices.py:18: 須明確啟用獨立 PostgreSQL 驗收
+SKIPPED [1] tests/test_pg_recipes.py:14: 須明確啟用獨立 PostgreSQL 驗收
+SKIPPED [1] tests/test_pg_service_sources.py:20: 僅隔離 PostgreSQL 驗收
+SKIPPED [1] tests/test_pg_service_sources.py:48: 僅隔離 PostgreSQL 驗收
+SKIPPED [1] tests/test_pg_shopping.py:13: 須明確啟用獨立 PostgreSQL 驗收
+SKIPPED [1] tests/test_pg_workflow.py:13: 須明確啟用 PostgreSQL 獨立驗收
+272 passed, 10 skipped, 1 warning, 184 subtests passed in 7.33s

@@ -61,7 +61,7 @@ def read_only(base, wait):
     while True:
         try:
             health = api_data(request(base, "/api/v1/health"))
-            if health.get("database") != "connected" or health.get("version") != "1.3.5":
+            if health.get("database") != "connected" or health.get("version") != "1.3.6":
                 raise RuntimeError("DB health 或版本不符")
             break
         except (URLError, OSError, RuntimeError, ValueError, KeyError):
@@ -88,7 +88,9 @@ def read_only(base, wait):
     remote = request(base, "/openapi.yaml")
     if hashlib.sha256(remote).digest() != hashlib.sha256(original).digest():
         raise RuntimeError("原始 YAML 內容不一致")
-    print("PASS Swagger、60 項端點及原始 YAML")
+    assert spec["info"]["version"]=="1.3.6"
+    assert request(base,"/openapi-v1.3.6.yaml")==(ROOT/"docs/FreshChef_API_V1.3.6.yaml").read_bytes()
+    print("PASS Swagger、60 項端點及新舊 YAML")
     failure = json.loads(request(base, "/api/v1/users/me", status=401))
     if failure.get("success") is not False:
         raise RuntimeError("未授權回應不符")

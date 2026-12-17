@@ -53,8 +53,13 @@ const rf=new FormData();rf.set('file',new File(['test'],'x.png',{type:'image/png
 const upload=recognitionForm(rf);assert.equal(upload.mode,'receipt');assert.deepEqual([...upload.data.keys()],['file']);
 console.log('PASS 辨識圖片告知與單一 multipart 檔案');
 const rec=new FormData();rec.set('servings','4');rec.set('count','3');rec.set('difficulty','easy');rec.set('consent','on');rec.append('ingredient_ids','1');rec.append('ingredient_ids','1');rec.set('exclude_dislikes','on');
-assert.deepEqual(recipePayload(rec),{servings:4,count:3,difficulty:'easy',ingredient_ids:[1],kitchenware_ids:[],member_ids:[],exclude_dislikes:true,allow_missing:false,prioritize_expiring:false});
+assert.deepEqual(recipePayload(rec),{servings:4,count:3,difficulty:'easy',ingredient_ids:[1],kitchenware_ids:[],member_ids:[],cuisine_codes:[],method_codes:[],exclude_dislikes:true,allow_missing:false,prioritize_expiring:false});
 console.log('PASS 推薦選擇、人數、難度及布林值');
+rec.append('cuisine_codes','japanese');rec.append('cuisine_codes','thai');rec.append('method_codes','steam');
+assert.deepEqual(recipePayload(rec).cuisine_codes,['japanese','thai']);
+assert.deepEqual(recipePayload(rec).method_codes,['steam']);
+rec.append('method_codes','not_a_method');assert.throws(()=>recipePayload(rec));rec.delete('method_codes');
+console.log('PASS Batch17 菜系及烹調方式複選、非法值拒絕');
 assert.equal(usable({stock_status:'remaining',status:'unknown',expiry_date:null}),false);
 assert.equal(usable({stock_status:'remaining',status:'expired',expiry_date:'2026-12-11'}),false);
 assert.equal(usable({stock_status:'remaining',status:'expiring',expiry_date:'2026-12-13'}),true);

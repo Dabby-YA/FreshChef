@@ -3,7 +3,10 @@ import re
 from typing import Annotated
 from pydantic import BaseModel, ConfigDict, StringConstraints, field_validator
 
-Password=Annotated[str,StringConstraints(strict=True,min_length=8,max_length=128)]
+# Batch 17 密碼長度修訂：會員與管理員共用，保留 hash 與登入限流。
+PASSWORD_MIN_LENGTH = 4
+PASSWORD_MAX_LENGTH = 128
+Password=Annotated[str,StringConstraints(strict=True,min_length=PASSWORD_MIN_LENGTH,max_length=PASSWORD_MAX_LENGTH)]
 Name=Annotated[str,StringConstraints(strict=True,strip_whitespace=True,min_length=1,max_length=100)]
 Email=Annotated[str,StringConstraints(strict=True,strip_whitespace=True,min_length=1,max_length=254)]
 
@@ -44,4 +47,4 @@ class ChangePassword(APIModel):
 
 class AdminLogin(APIModel):
     username: Name
-    password: Annotated[str,StringConstraints(min_length=1,max_length=128)]
+    password: Password

@@ -7,10 +7,11 @@ from .security import authorized,invalid,fail
 from .ingredients import Member,Ident,owned,cat_map,serialize
 from .inventory_rules import today_tw
 from .models import (Ingredient,Kitchenware,UserKitchenware,FamilyMember,MemberFoodRestriction,
-    Recommendation,Recipe,RecipeIngredient,RecipeStep,RecipeKitchenware,CookingHistory)
+    Recommendation,Recipe,RecipeIngredient,RecipeStep,RecipeKitchenware,CookingHistory,RecipeCuisine,RecipeMethod)
 from .recipe_schemas import RecipeRequest,CompleteRecipe
 from .recipe_rules import (SYSTEM,PROMPT_VERSION,norm,conflict,validate_candidate,rank_recipes,completion_hash)
-from . import ai_provider
+from . import ai_provider, batch03_recipes
+from .recipe_classifications import CUISINES,METHODS
 
 router=APIRouter(prefix="/api/v1")
 
@@ -43,6 +44,8 @@ def save_recipe(s,uid,rec_id,recipe):
     s.add_all([RecipeIngredient(user_id=uid,recipe_id=row.id,**i) for i in recipe["ingredients"]])
     s.add_all([RecipeStep(recipe_id=row.id,step_no=n,instruction=t) for n,t in enumerate(recipe["steps"],1)])
     s.add_all([RecipeKitchenware(recipe_id=row.id,kitchenware_id=i) for i in recipe["tool_ids"]])
+    s.add_all([RecipeCuisine(recipe_id=row.id,cuisine_code=c) for c in recipe["cuisine_codes"]])
+    s.add_all([RecipeMethod(recipe_id=row.id,method_code=c) for c in recipe["method_codes"]])
     s.flush()
     return {"id":row.id,**{k:v for k,v in recipe.items() if k!="tool_ids"}}
 
@@ -57,8 +60,16 @@ def recommend(body:RecipeRequest,claims:Member):
     # 不持有資料庫交易等待外部模型。只傳必要的食材/廚具/限制，不傳人名或帳密。
     context={k:v for k,v in data.items() if not k.endswith("_ids")}
     context.update(ingredients=[{"name":r["name"],"expiring":r["expiry_date"]<=today+timedelta(days=3)} for r in foods],
-                   kitchenware=tools,restrictions=restrictions)
-    response,model=ai_provider.generate(SYSTEM,context)
+                   kitchenware=tools,restrictions=restrictions,
+                   cuisine_codes=data["cuisine_codes"],method_codes=data["method_codes"],
+                   cuisine_catalog=CUISINES,method_catalog=METHODS)
+    batch03=batch03_recipes.enabled()
+    if batch03:
+        from .db import database_url
+        batch03_recipes.assert_local_target(database_url())
+        response,model=batch03_recipes.recommend_candidates(data,foods,tools,restrictions,today)
+    else:
+        response,model=ai_provider.generate(SYSTEM,context)
     if set(response)!={"recipes"} or not isinstance(response["recipes"],list) or len(response["recipes"])>20:
         ai_provider.unavailable()
     # 重新取得憑證、庫存、限制及廚具狀態，避免模型等待期間資料已變更。
@@ -67,12 +78,12 @@ def recommend(body:RecipeRequest,claims:Member):
         foods,tools,restrictions=snapshot(s,u.id,data,today)
         valid=[];malformed=0
         for raw in response["recipes"]:
-            try: recipe=validate_candidate(raw,data,foods,tools,restrictions)
+            try: recipe=(batch03_recipes.revalidate if batch03 else validate_candidate)(raw,data,foods,tools,restrictions)
             except (ValidationError,ValueError,OverflowError): malformed+=1;continue
             if recipe is not None: valid.append(recipe)
         if response["recipes"] and malformed==len(response["recipes"]): ai_provider.unavailable()
         final=rank_recipes(valid,data,foods,today)
-        rec=Recommendation(user_id=u.id,request_json=data,model=model,prompt_version=PROMPT_VERSION,
+        rec=Recommendation(user_id=u.id,request_json=data,model=model,prompt_version=batch03_recipes.PROMPT_VERSION if batch03 else PROMPT_VERSION,
                            status="success" if final else "empty")
         s.add(rec);s.flush()
         return ok([save_recipe(s,u.id,rec.id,r) for r in final])
@@ -93,7 +104,9 @@ def details(s,row):
                         .where(RecipeKitchenware.recipe_id==row.id).order_by(Kitchenware.id)))
     out={k:getattr(row,k) for k in ("id","title","image_url","servings","difficulty")}
     if row.minutes is not None: out["minutes"]=row.minutes
-    return {**out,"ingredients":ingredients,"steps":steps,"required_kitchenware":tools,"warnings":row.warnings or []}
+    cuisines=list(s.scalars(select(RecipeCuisine.cuisine_code).where(RecipeCuisine.recipe_id==row.id).order_by(RecipeCuisine.cuisine_code)))
+    methods=list(s.scalars(select(RecipeMethod.method_code).where(RecipeMethod.recipe_id==row.id).order_by(RecipeMethod.method_code)))
+    return {**out,"cuisine_codes":cuisines,"method_codes":methods,"ingredients":ingredients,"steps":steps,"required_kitchenware":tools,"warnings":row.warnings or []}
 
 # 固定路由必須先於 /recipes/{id}。
 @router.get("/recipes/history",operation_id="get_recipes_history")

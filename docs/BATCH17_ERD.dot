@@ -1,0 +1,13 @@
+digraph Batch17 {
+ graph [rankdir=LR, bgcolor="white", pad=0.25, fontname="Noto Sans CJK TC", label="FreshChef AI V1.3.6 / Batch 17 — 料理分類增量 ERD", labelloc=t, fontsize=20]
+ node [shape=plain,fontname="Noto Sans CJK TC"]; edge [fontname="Noto Sans CJK TC",color="#56756A",fontsize=11]
+ recipes [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#344D44"><FONT COLOR="white">recipes ｜ 食譜（既有）</FONT></TD></TR><TR><TD ALIGN="LEFT">PK id BIGINT ｜ 食譜編號</TD></TR><TR><TD ALIGN="LEFT">FK user_id ｜ 所屬會員</TD></TR><TR><TD ALIGN="LEFT">title ｜ 料理名稱</TD></TR><TR><TD ALIGN="LEFT">其餘原欄位不變</TD></TR></TABLE>>]
+ cuisine [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#D9EBDF">cuisine_styles ｜ 菜系主檔</TD></TR><TR><TD ALIGN="LEFT">PK code VARCHAR(32) ｜ 菜系代碼</TD></TR><TR><TD ALIGN="LEFT">UQ name VARCHAR(40) ｜ 中文名稱</TD></TR><TR><TD ALIGN="LEFT">UQ sort_order SMALLINT ｜ 排序</TD></TR></TABLE>>]
+ methods [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#D9EBDF">cooking_methods ｜ 烹調方式主檔</TD></TR><TR><TD ALIGN="LEFT">PK code VARCHAR(32) ｜ 方式代碼</TD></TR><TR><TD ALIGN="LEFT">UQ name VARCHAR(40) ｜ 中文名稱</TD></TR><TR><TD ALIGN="LEFT">UQ sort_order SMALLINT ｜ 排序</TD></TR></TABLE>>]
+ rc [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#D9EBDF">recipe_cuisines ｜ 食譜菜系關聯</TD></TR><TR><TD ALIGN="LEFT">PK/FK recipe_id BIGINT ｜ 食譜編號</TD></TR><TR><TD ALIGN="LEFT">PK/FK cuisine_code VARCHAR(32) ｜ 菜系代碼</TD></TR></TABLE>>]
+ rm [label=<<TABLE BORDER="1" CELLBORDER="0" CELLSPACING="0" CELLPADDING="7"><TR><TD BGCOLOR="#D9EBDF">recipe_methods ｜ 食譜烹調關聯</TD></TR><TR><TD ALIGN="LEFT">PK/FK recipe_id BIGINT ｜ 食譜編號</TD></TR><TR><TD ALIGN="LEFT">PK/FK method_code VARCHAR(32) ｜ 方式代碼</TD></TR></TABLE>>]
+ recipes -> rc [taillabel="1",headlabel="0..N",label=" CASCADE "]
+ recipes -> rm [taillabel="1",headlabel="0..N",label=" CASCADE "]
+ rc -> cuisine [taillabel="0..N",headlabel="1",label=" RESTRICT "]
+ rm -> methods [taillabel="0..N",headlabel="1",label=" RESTRICT "]
+}

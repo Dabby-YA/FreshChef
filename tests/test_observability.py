@@ -144,7 +144,7 @@ def test_health_minimal_and_no_business_statistics(testapp,monkeypatch,state,sta
         r=c.get(path)
         assert r.status_code==status and "x-request-id" in r.headers
         if status==200:
-            assert r.json()["data"]=={"status":"ok","database":"connected","version":"1.3.5"}
+            assert r.json()["data"]=={"status":"ok","database":"connected","version":"1.3.6"}
         else:
             assert r.json()["error"]["code"]=="DATABASE_UNAVAILABLE"
     assert testapp.state.monitor.snapshot()["requests"]["total"]==0
@@ -163,7 +163,7 @@ def test_probe_cache_and_in_progress(monkeypatch):
     assert len(calls)==2
 
 
-@pytest.mark.parametrize("versions,exists,expected",[(["0001"],True,"ready"),(["other"],True,"schema_mismatch"),([],False,"schema_mismatch")])
+@pytest.mark.parametrize("versions,exists,expected",[(["0002"],True,"ready"),(["0001"],True,"schema_mismatch"),(["other"],True,"schema_mismatch"),([],False,"schema_mismatch")])
 def test_probe_read_only_and_disconnect(monkeypatch,versions,exists,expected):
     eng=MagicMock()
     conn=eng.connect.return_value.__enter__.return_value

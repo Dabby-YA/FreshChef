@@ -26,12 +26,13 @@ from .ops import router as ops_router, DatabaseProbe
 
 ROOT=Path(__file__).resolve().parents[1]
 CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.5.yaml"
+CURRENT_CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.6.yaml"
 
 def failure(status,code,message):
     return JSONResponse({"success":False,"error":{"code":code,"message":message}},status_code=status)
 
 def create_app():
-    app=FastAPI(title="FreshChef AI｜Modern V1.3.5 RC1",version="1.3.5",
+    app=FastAPI(title="FreshChef AI｜Modern V1.3.6 Batch 17",version="1.3.6",
                 description="60 項原契約操作程式碼已遷移；含管理者報價維護，實機驗收尚待執行。")
     app.add_middleware(ResponseSafetyMiddleware)
     app.state.monitor=Monitor()
@@ -79,19 +80,23 @@ def create_app():
     def original_contract():
         return FileResponse(CONTRACT,media_type="application/yaml")
 
-    # Swagger 使用原 YAML 的已註冊子集，避免未遷移端點被誤認為能執行。
+    @app.get("/openapi-v1.3.6.yaml",include_in_schema=False)
+    def current_contract():
+        return FileResponse(CURRENT_CONTRACT,media_type="application/yaml")
+
+    # Swagger 使用新版 YAML 的已註冊子集，避免未遷移端點被誤認為能執行。
     generated_openapi=app.openapi
     def openapi():
         if app.openapi_schema:
             return app.openapi_schema
-        spec=yaml.safe_load(CONTRACT.read_text(encoding="utf-8"))
+        spec=yaml.safe_load(CURRENT_CONTRACT.read_text(encoding="utf-8"))
         # FastAPI 版本可能使用巢狀 IncludedRouter；直接以原生成器的 paths 為準。
         implemented={(path.removeprefix("/api/v1"),method)
                      for path,methods in generated_openapi()["paths"].items()
                      if path.startswith("/api/v1/") for method in methods}
         spec["paths"]={p:{m:op for m,op in methods.items() if (p,m) in implemented}
                        for p,methods in spec["paths"].items() if any((p,m) in implemented for m in methods)}
-        spec["info"]["description"]="Modern V1.3.5 RC1：保留原 60 項契約及原始 YAML（/openapi.yaml）。營運端點不納入原契約；驗收範圍見本批文件。"
+        spec["info"]["description"]="Modern V1.3.6 Batch 17：60 項原操作編號不變，擴充料理分類欄位；會員與管理員密碼 4～128 字元。舊 YAML：/openapi.yaml；新版：/openapi-v1.3.6.yaml。"
         spec["servers"]=[{"url":"/api/v1"}]
         app.openapi_schema=spec
         return spec

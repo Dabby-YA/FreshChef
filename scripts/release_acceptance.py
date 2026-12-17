@@ -109,7 +109,7 @@ def pytest_step(name, env, pg):
 
 
 def blank_report(profile):
-    return {"version":"1.3.5","candidate":"Batch15-RC1","profile":profile,
+    return {"version":"1.3.6","candidate":"Batch17","profile":profile,
             "generated_at":datetime.now(timezone.utc).isoformat(),
             "checks":{name:{"status":"NOT_RUN"} for name in STEPS},
             "release_ready":False,

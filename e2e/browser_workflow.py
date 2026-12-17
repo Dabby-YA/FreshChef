@@ -147,8 +147,12 @@ def run(browser, base, tag, password, admin_name, report):
             goto(a,"8")
             expect(a.locator("#recipe-form [name=servings]")).to_have_value("2")
             expect(a.locator(f"#recipe-form [name=ingredient_ids][value='{ingredient_id}']")).to_be_checked()
+            a.locator("#recipe-form [name=cuisine_codes][value=taiwanese]").check()
+            a.locator("#recipe-form [name=cuisine_codes][value=japanese]").check()
+            a.locator("#recipe-form [name=method_codes][value=stir_fry]").check()
             a.locator("#recipe-form [name=consent]").check()
             rows = action(a,"POST","/recipes/recommendations",200,lambda:submit(a,"#recipe-form"))
+            assert rows[0]["cuisine_codes"]==["taiwanese"] and rows[0]["method_codes"]==["stir_fry"]
             rid = rows[0]["id"]
             assert rows[0]["title"]==RECIPE_NAME and any(not i["available"] for i in rows[0]["ingredients"])
             expect(a.get_by_role("heading",name=RECIPE_NAME)).to_be_visible()

@@ -1,3 +1,22 @@
+# FreshChef AI V1.3.6 Modern｜Batch 17
+
+**2026-12-16 密碼長度修訂：前台會員、管理後台統一至少 4 字元、最多 128 字元；既有帳密不重設。** [修改範圍、驗收與 GitHub 部署](docs/BATCH17_PASSWORD4.md)。短密碼僅適合隔離展示測試，不建議真實公開環境。
+
+**2026-12-17 新增自訓 Batch03 本機食譜候選排名試驗（選配，非正式部署）：** [模型整合與 Windows 操作](docs/BATCH17_LLM_BATCH03.md)。
+
+本批擴充智慧推薦：料理風格／菜系（12 種）、烹調方式（12 種），兩組可複選／不限，LLM 生成、後端檢核及 PostgreSQL 保存分類。60 項 API 編號不變，33 張業務表（Alembic 0002）。沿用所提供 Batch 16 GitHub 最新來源，不重建資料庫、不改一週晚餐、不部署遠端。
+
+- [安裝、升級、GitHub 與回復步驟](docs/BATCH17_INSTALL.md)
+- [版本變更與範圍](docs/BATCH17_RELEASE.md)
+- [資料庫中文欄位與 ERD](docs/BATCH17_DB.md)
+- [LLM 提示和結構化輸出](docs/BATCH17_AI.md)
+- [Swagger、Postman 及驗收](docs/BATCH17_ACCEPTANCE.md)
+- [本批實際測試證據與限制](docs/batch17_evidence/RESULTS.md)
+
+以下是原始歷史 README，供交接追溯；以本批指南為準。
+
+---
+
 # FreshChef AI V1.3.5 Modern｜Batch 15 — RC1
 
 **V1.3.5 最終交付候選版**（不是已完成全部實機驗收的正式部署）。保留 Batch 01～14、原 60 項契約、29 張業務表、十二份原交接文件。新增候選驗收工具、隔離展示 Compose、使用及交付手冊與來源 SHA256 清單。V1.4.0 Agentic RAG 不在本批。

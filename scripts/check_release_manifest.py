@@ -1,4 +1,4 @@
-"""檢查 V1.3.5 Release Candidate 來源清單及 SHA256，不讀 .env/本機資料。
+"""檢查 V1.3.6 Batch 17 來源清單及 SHA256，不讀 .env/本機資料。
 
 ZIP 模式核對完全相同的檔案集合；已解壓專案模式不遍歷未列於清單之檔案。
 """
@@ -17,10 +17,10 @@ sys.path.insert(0,str(ROOT))
 from scripts.check_repository import forbidden_path
 
 NAME="RELEASE_MANIFEST.sha256"
-ARCHIVE_ROOT="FreshChef_AI_V1.3.5_Modern/"
+ARCHIVE_ROOT="FreshChef_AI_V1.3.6_Modern/"
 MAX_MANIFEST=2*1024*1024
 REQUIRED={"README.md", "backend/main.py", "docs/FreshChef_API_V1.3.5.yaml",
-          "database/001_schema.sql", "database/seed.sql", "alembic/versions/0001_baseline.py",
+          "database/001_schema.sql", "database/002_recipe_classifications.sql", "docs/FreshChef_API_V1.3.6.yaml", "database/seed.sql", "alembic/versions/0001_baseline.py",
           "uv.lock", "frontend/package-lock.json", "compose.demo.yaml", "docs/BATCH15_RELEASE.md"}
 
 

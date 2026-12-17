@@ -195,6 +195,29 @@ class RecipeKitchenware(Base):
     recipe_id: Mapped[int]=mapped_column(ForeignKey("recipes.id"),primary_key=True)
     kitchenware_id: Mapped[int]=mapped_column(ForeignKey("kitchenware_catalog.id"),primary_key=True)
 
+# Batch 17：新增主檔及食譜多對多；舊食譜無關聯即尚未分類。
+class CuisineStyle(Base):
+    __tablename__="cuisine_styles"
+    code: Mapped[str]=mapped_column(String(32),primary_key=True)
+    name: Mapped[str]=mapped_column(String(40),unique=True)
+    sort_order: Mapped[int]=mapped_column(SmallInteger,unique=True)
+
+class CookingMethod(Base):
+    __tablename__="cooking_methods"
+    code: Mapped[str]=mapped_column(String(32),primary_key=True)
+    name: Mapped[str]=mapped_column(String(40),unique=True)
+    sort_order: Mapped[int]=mapped_column(SmallInteger,unique=True)
+
+class RecipeCuisine(Base):
+    __tablename__="recipe_cuisines"
+    recipe_id: Mapped[int]=mapped_column(ForeignKey("recipes.id",ondelete="CASCADE"),primary_key=True)
+    cuisine_code: Mapped[str]=mapped_column(ForeignKey("cuisine_styles.code",ondelete="RESTRICT"),primary_key=True)
+
+class RecipeMethod(Base):
+    __tablename__="recipe_methods"
+    recipe_id: Mapped[int]=mapped_column(ForeignKey("recipes.id",ondelete="CASCADE"),primary_key=True)
+    method_code: Mapped[str]=mapped_column(ForeignKey("cooking_methods.code",ondelete="RESTRICT"),primary_key=True)
+
 class CookingHistory(Base):
     __tablename__="cooking_history"
     id: Mapped[int]=mapped_column(BigInteger,Identity(),primary_key=True)

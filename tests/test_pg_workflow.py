@@ -16,7 +16,7 @@ def test_identity_workflow(monkeypatch):
     monkeypatch.setenv("JWT_SECRET_KEY",secrets.token_hex(32))
     monkeypatch.setenv("SMTP_HOST","")
     tag=secrets.token_hex(8)
-    email=f"test-{tag}@example.invalid";name=f"test-admin-{tag}";pw=secrets.token_urlsafe(18)
+    email=f"test-{tag}@example.invalid";name=f"test-admin-{tag}";pw=secrets.token_hex(2);changed_pw=("a" if pw[0]!="a" else "b")+pw[1:]
     client=TestClient(create_app())
     def call(method,path,status,data=None,token=None):
         r=client.request(method,"/api/v1"+path,json=data,headers={"Authorization":"Bearer "+token} if token else {})
@@ -45,8 +45,11 @@ def test_identity_workflow(monkeypatch):
         call("POST","/admin/logout",200,token=a)
         call("GET","/admin/logs",401,token=a)
         call("GET","/admin/system-status",401,token=a)
-        call("PATCH","/users/me/password",200,{"current_password":pw,"new_password":pw+"x"},u)
+        call("PATCH","/users/me/password",200,{"current_password":pw,"new_password":changed_pw},u)
         call("GET","/users/me",401,token=u)
+        call("POST","/auth/login",401,{"email":email,"password":pw})
+        updated=call("POST","/auth/login",200,{"email":email,"password":changed_pw})["access_token"]
+        call("POST","/auth/logout",200,token=updated)
     finally:
         with transaction() as session:
             uid=session.scalar(select(User.id).where(User.email==email))

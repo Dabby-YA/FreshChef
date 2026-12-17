@@ -8,7 +8,7 @@ class Schemas(unittest.TestCase):
         self.assertEqual(data.email,"demo@example.com")
         self.assertEqual(data.display_name,"測試")
     def test_short_password(self):
-        with self.assertRaises(ValidationError): Login(email="x@example.com",password="1234")
+        with self.assertRaises(ValidationError): Login(email="x@example.com",password="123")
     def test_bad_email(self):
         with self.assertRaises(ValidationError): Login(email="bad",password="secret123")
     def test_patch_missing(self):
@@ -18,6 +18,6 @@ class Schemas(unittest.TestCase):
     def test_patch_number(self):
         with self.assertRaises(ValidationError): UserUpdate(display_name=123)
     def test_admin_trim(self):
-        self.assertEqual(AdminLogin(username=" admin ",password="any").username,"admin")
+        self.assertEqual(AdminLogin(username=" admin ",password="any4").username,"admin")
 if __name__=="__main__":
     unittest.main()

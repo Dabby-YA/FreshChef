@@ -79,6 +79,7 @@ def serve_postgres(dist, username, password, tag):
             if image is not None:
                 return {"items":[{"name":"雞蛋","confidence":0.5,"alternatives":["鴨蛋"],"expiry_date":None}]},"e2e-test-double"
             assert context["kitchenware"]
+            assert context["cuisine_codes"]==["japanese","taiwanese"] and context["method_codes"]==["stir_fry"]
             assert "member_ids" not in context and "ingredient_ids" not in context
             return {"recipes":[recipe_candidate(context["kitchenware"][0]["id"])]},"e2e-test-double"
         ai_provider.generate=model_stub

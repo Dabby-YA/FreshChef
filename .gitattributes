@@ -1,4 +1,4 @@
-* text=auto
+* text=auto eol=lf
 database/mysql_schema_reference.sql -text
 database/mysql_seed_reference.sql -text
 docs/FreshChef_API_V1.3.5.yaml -text

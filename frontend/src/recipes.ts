@@ -5,11 +5,13 @@ import {quantity} from './market_rules';
 import type {Ingredient} from './inventory';
 import type {FamilyMember,FamilySettings} from './household';
 export interface RecipeIngredient {ingredient_id:number|null;name:string;quantity:number;unit:string;available:boolean}
-export interface Recipe {id:number;title:string;image_url:string|null;servings:number;minutes?:number;difficulty:'easy'|'medium'|'hard';ingredients:RecipeIngredient[];steps:string[];required_kitchenware?:string[];warnings?:string[]}
+export interface Recipe {cuisine_codes?:string[];method_codes?:string[];id:number;title:string;image_url:string|null;servings:number;minutes?:number;difficulty:'easy'|'medium'|'hard';ingredients:RecipeIngredient[];steps:string[];required_kitchenware?:string[];warnings?:string[]}
 interface Tool {id:number;name:string;owned:boolean}
 interface Consumption {ingredient_id:number;stock_status:'remaining'|'depleted'}
 interface Complete {request_id:string;consumptions:Consumption[]}
 interface Completed {cooking_id:number;updated_ingredients:Ingredient[]}
+export const cuisines={"taiwanese": "台式", "chinese": "中式", "japanese": "日式", "korean": "韓式", "thai": "泰式", "vietnamese": "越式", "indian": "印度式", "italian": "義式", "french": "法式", "american": "美式", "mediterranean": "地中海式", "fusion": "融合料理"};
+export const methods={"steam": "蒸", "boil": "煮", "stir_fry": "炒", "deep_fry": "炸", "pan_fry": "煎", "bake": "烤", "stew": "燉", "braise": "滷", "cold_mix": "涼拌", "air_fry": "氣炸", "sous_vide": "舒肥", "blanch": "汆燙"};
 const difficulty={easy:'簡單',medium:'中等',hard:'困難',all:'不限'};
 const link=(page:string|number,label:string)=>'<a class="action" href="#'+E(page)+'">'+label+'</a>';
 const check=(name:string,id:number,label:string,selected=true)=>'<label class="check-row"><input type="checkbox" name="'+name+'" value="'+id+'" '+(selected?'checked':'')+'>'+E(label)+'</label>';
@@ -17,12 +19,24 @@ const warn=(r:Recipe)=>'<div class="notice">'+(r.warnings??[]).map(w=>'<p>'+E(w)
 export const normalized=(s:string)=>s.normalize('NFKC').trim().toLowerCase();
 export function usable(x:Ingredient):boolean{return x.stock_status==='remaining'&&(x.status==='fresh'||x.status==='expiring')&&!!x.expiry_date;}
 function positiveIDs(f:FormData,name:string):number[]{return [...new Set(f.getAll(name).map(Number))].filter(x=>Number.isSafeInteger(x)&&x>0);}
+function filterCodes(f:FormData,name:string,catalog:Record<string,string>):string[]{
+  const codes=[...new Set(f.getAll(name).map(String))];
+  if(codes.some(c=>!Object.hasOwn(catalog,c)))throw Error('菜系或烹調方式不合法');
+  return codes.sort();
+}
+function classifications(r:Recipe):string{
+  const labels=(codes:string[]|undefined, catalog:Record<string,string>)=>(codes??[]).filter(c=>Object.hasOwn(catalog,c)).map(c=>E(catalog[c])).join('、')||'尚未分類';
+  return '<p class="muted">菜系：'+labels(r.cuisine_codes,cuisines)+' · 烹調：'+labels(r.method_codes,methods)+'</p>';
+}
+function filterGroup(name:string,label:string,catalog:Record<string,string>):string{
+  return '<fieldset><legend>'+E(label)+'（可複選，未選＝不限）</legend><div class="recipe-choices">'+Object.entries(catalog).map(([code,title])=>'<label class="check-row"><input type="checkbox" name="'+name+'" value="'+E(code)+'">'+E(title)+'</label>').join('')+'</div></fieldset>';
+}
 export function recipePayload(f:FormData){
   const servings=Number(value(f,'servings')),count=Number(value(f,'count')),diff=value(f,'difficulty');
   if(!Number.isInteger(servings)||servings<1||servings>12||!Number.isInteger(count)||count<1||count>5||!Object.hasOwn(difficulty,diff))throw Error('人數、筆數或難度不合法');
   if(!f.has('consent'))throw Error('請確認 AI 資料處理告知');
   return {servings,count,difficulty:diff,ingredient_ids:positiveIDs(f,'ingredient_ids'),kitchenware_ids:positiveIDs(f,'kitchenware_ids'),
-    member_ids:positiveIDs(f,'member_ids'),exclude_dislikes:f.has('exclude_dislikes'),allow_missing:f.has('allow_missing'),prioritize_expiring:f.has('prioritize_expiring')};
+    member_ids:positiveIDs(f,'member_ids'),cuisine_codes:filterCodes(f,'cuisine_codes',cuisines),method_codes:filterCodes(f,'method_codes',methods),exclude_dislikes:f.has('exclude_dislikes'),allow_missing:f.has('allow_missing'),prioritize_expiring:f.has('prioritize_expiring')};
 }
 export function completionPayload(f:FormData,eligible:Ingredient[],request_id:string):Complete{
   const consumptions:Consumption[]=[];
@@ -78,6 +92,7 @@ export function createRecipes({root,heading,go,toast,active,bindForm}:ViewContex
         '<form id="recipe-form" class="card form"><div class="filter-grid"><label>用餐人數<input name="servings" type="number" min="1" max="12" required value="'+E(settings.servings)+'"></label>'+
         '<label>推薦筆數<input name="count" type="number" min="1" max="5" required value="3"></label>'+
         '<label>料理難度<select name="difficulty">'+Object.entries(difficulty).map(([k,l])=>'<option value="'+k+'" '+(k==='all'?'selected':'')+'>'+l+'</option>').join('')+'</select></label></div>'+
+        '<div class="grid">'+filterGroup('cuisine_codes','料理風格／菜系',cuisines)+filterGroup('method_codes','烹調方式',methods)+'</div>'+
         '<div class="grid"><fieldset><legend>有效食材（只列效期已確認且未過期）</legend><div class="recipe-choices">'+(foods.map(x=>check('ingredient_ids',x.id,x.name+'（'+x.expiry_date+'）')).join('')||'無符合食材')+'</div>'+link(4,'管理食材')+'</fieldset>'+
         '<fieldset><legend>已擁有的廚具</legend><div class="recipe-choices">'+(tools.map(x=>check('kitchenware_ids',x.id,x.name)).join('')||'無已擁有廚具')+'</div>'+link(7,'管理廚具')+'</fieldset>'+
         '<fieldset><legend>用餐成員（未選時套用全部）</legend><div class="recipe-choices">'+(members.map(x=>check('member_ids',x.id,x.name)).join('')||'尚無家庭成員')+'</div>'+link(19,'家庭限制設定')+'</fieldset></div>'+
@@ -95,17 +110,17 @@ export function createRecipes({root,heading,go,toast,active,bindForm}:ViewContex
     }catch(e){failure(8,n,e);}
   }
   function cards(items:Recipe[]):string{
-    return '<div class="grid">'+items.map(r=>'<article class="card"><div class="recipe-art" aria-hidden="true">🍳</div><h3>'+E(r.title)+'</h3><p>'+E(r.servings)+' 人份 · '+E(r.minutes??'—')+' 分鐘 · '+E(difficulty[r.difficulty])+'</p><p>'+r.ingredients.filter(i=>i.available).length+' 項有庫存／'+r.ingredients.length+' 項食材（推薦當時）</p>'+link('10/'+r.id,'查看料理')+'</article>').join('')+'</div>';
+    return '<div class="grid">'+items.map(r=>'<article class="card"><div class="recipe-art" aria-hidden="true">🍳</div><h3>'+E(r.title)+'</h3><p>'+E(r.servings)+' 人份 · '+E(r.minutes??'—')+' 分鐘 · '+E(difficulty[r.difficulty])+'</p>'+classifications(r)+'<p>'+r.ingredients.filter(i=>i.available).length+' 項有庫存／'+r.ingredients.length+' 項食材（推薦當時）</p>'+link('10/'+r.id,'查看料理')+'</article>').join('')+'</div>';
   }
   function result(){
     root.innerHTML=heading(9,'推薦結果已由後端保存，不會扣庫存')+'<div class="bar">'+link(8,'重新設定推薦')+link(21,'料理日記')+'</div>'+
-      (results===null?'<p class="card">目前沒有此次推薦結果。重新整理後仍可從已完成的料理日記查詢食譜。</p>':results.length?cards(results):'<p class="card">沒有符合條件的食譜。可調整難度或允許缺料；不要放寬過敏限制。</p>');
+      (results===null?'<p class="card">目前沒有此次推薦結果。重新整理後仍可從已完成的料理日記查詢食譜。</p>':results.length?cards(results):'<p class="card">沒有符合條件的食譜。可調整菜系、烹調方式、難度或允許缺料；不要放寬過敏限制。</p>');
   }
   async function detail(n:number,id:string){
     root.innerHTML=heading(10,'讀取料理食譜')+'<p>讀取中…</p>';
     try{
       const r=await api<Recipe>('member','/recipes/'+id);if(!active(n))return;
-      root.innerHTML=heading(10,r.title)+'<div class="card"><div class="recipe-art" aria-hidden="true">🍲</div><h2>'+E(r.title)+'</h2><p>'+E(r.servings)+' 人份 · '+E(r.minutes??'—')+' 分鐘 · '+E(difficulty[r.difficulty])+'</p>'+
+      root.innerHTML=heading(10,r.title)+'<div class="card"><div class="recipe-art" aria-hidden="true">🍲</div><h2>'+E(r.title)+'</h2><p>'+E(r.servings)+' 人份 · '+E(r.minutes??'—')+' 分鐘 · '+E(difficulty[r.difficulty])+'</p>'+classifications(r)+
         '<h3>所需食材（推薦當時）</h3><div class="recipe-ingredients">'+r.ingredients.map(i=>'<div class="listrow"><span>'+E(i.name)+'</span><span>'+E(i.quantity)+' '+E(i.unit)+'</span><span class="tag '+(i.available?'':'warn')+'">'+(i.available?'有庫存':'缺少')+'</span></div>').join('')+'</div>'+
         '<h3>所需廚具</h3><p>'+E((r.required_kitchenware??[]).join('、')||'無指定')+'</p><h3>料理步驟</h3><ol>'+r.steps.map(s=>'<li>'+E(s)+'</li>').join('')+'</ol>'+warn(r)+
         '<div class="bar">'+link('11/'+id,'料理完成確認')+link(9,'回推薦結果')+link(21,'料理日記')+'</div><p class="muted">圖片目前使用原介面圖示，未生成料理照片。</p></div>'+

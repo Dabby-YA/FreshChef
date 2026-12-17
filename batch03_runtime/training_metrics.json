@@ -1,0 +1,732 @@
+{
+  "mode": "pilot",
+  "init": "batch02",
+  "gpu": "Tesla T4",
+  "decision_weight": 1.0,
+  "heldout_or_smoke": {
+    "batch03": {
+      "n": 200,
+      "json_valid": 1.0,
+      "schema_valid": 1.0,
+      "constraints_valid": 0.825,
+      "selection_correct": 0.77,
+      "exact_match": 0.745,
+      "normalized_json_valid": 1.0,
+      "normalized_schema_valid": 1.0,
+      "normalized_constraints_valid": 0.825,
+      "normalized_selection_correct": 0.77,
+      "normalized_exact_match": 0.745,
+      "no_match_n": 100,
+      "ok_n": 100,
+      "no_match_exact_rate": 0.84,
+      "no_match_precision": 0.9032,
+      "ok_exact_rate": 0.65,
+      "false_accept_rate": 0.16,
+      "false_reject_rate": 0.09,
+      "invalid_response_count": 0,
+      "status_counts": {
+        "ok": 107,
+        "no_match": 93
+      },
+      "mean_latency_s": 3.707,
+      "p95_latency_s": 4.296,
+      "by_scenario": {
+        "allergy_or_avoid_all": {
+          "n": 20,
+          "exact_match": 0.6,
+          "constraints_valid": 0.6
+        },
+        "allergy_or_avoid_alternative": {
+          "n": 20,
+          "exact_match": 0.2,
+          "constraints_valid": 0.6
+        },
+        "constraint_alternative": {
+          "n": 20,
+          "exact_match": 1.0,
+          "constraints_valid": 1.0
+        },
+        "expiry_priority": {
+          "n": 20,
+          "exact_match": 0.7,
+          "constraints_valid": 0.8
+        },
+        "full_inventory": {
+          "n": 20,
+          "exact_match": 1.0,
+          "constraints_valid": 1.0
+        },
+        "missing_allowed": {
+          "n": 20,
+          "exact_match": 0.35,
+          "constraints_valid": 0.65
+        },
+        "missing_forbidden": {
+          "n": 20,
+          "exact_match": 0.95,
+          "constraints_valid": 0.95
+        },
+        "no_equipment": {
+          "n": 20,
+          "exact_match": 0.75,
+          "constraints_valid": 0.75
+        },
+        "no_match_cuisine": {
+          "n": 20,
+          "exact_match": 0.9,
+          "constraints_valid": 0.9
+        },
+        "no_match_method": {
+          "n": 20,
+          "exact_match": 1.0,
+          "constraints_valid": 1.0
+        }
+      }
+    },
+    "batch02": {
+      "n": 200,
+      "json_valid": 1.0,
+      "schema_valid": 1.0,
+      "constraints_valid": 0.375,
+      "selection_correct": 0.345,
+      "exact_match": 0.335,
+      "normalized_json_valid": 1.0,
+      "normalized_schema_valid": 1.0,
+      "normalized_constraints_valid": 0.375,
+      "normalized_selection_correct": 0.345,
+      "normalized_exact_match": 0.335,
+      "no_match_n": 100,
+      "ok_n": 100,
+      "no_match_exact_rate": 0.0,
+      "no_match_precision": null,
+      "ok_exact_rate": 0.67,
+      "false_accept_rate": 1.0,
+      "false_reject_rate": 0.0,
+      "invalid_response_count": 0,
+      "status_counts": {
+        "ok": 200
+      },
+      "mean_latency_s": 3.749,
+      "p95_latency_s": 4.338,
+      "by_scenario": {
+        "allergy_or_avoid_all": {
+          "n": 20,
+          "exact_match": 0.0,
+          "constraints_valid": 0.0
+        },
+        "allergy_or_avoid_alternative": {
+          "n": 20,
+          "exact_match": 0.4,
+          "constraints_valid": 0.4
+        },
+        "constraint_alternative": {
+          "n": 20,
+          "exact_match": 1.0,
+          "constraints_valid": 1.0
+        },
+        "expiry_priority": {
+          "n": 20,
+          "exact_match": 0.55,
+          "constraints_valid": 0.6
+        },
+        "full_inventory": {
+          "n": 20,
+          "exact_match": 0.95,
+          "constraints_valid": 0.95
+        },
+        "missing_allowed": {
+          "n": 20,
+          "exact_match": 0.45,
+          "constraints_valid": 0.8
+        },
+        "missing_forbidden": {
+          "n": 20,
+          "exact_match": 0.0,
+          "constraints_valid": 0.0
+        },
+        "no_equipment": {
+          "n": 20,
+          "exact_match": 0.0,
+          "constraints_valid": 0.0
+        },
+        "no_match_cuisine": {
+          "n": 20,
+          "exact_match": 0.0,
+          "constraints_valid": 0.0
+        },
+        "no_match_method": {
+          "n": 20,
+          "exact_match": 0.0,
+          "constraints_valid": 0.0
+        }
+      }
+    }
+  },
+  "regression": {
+    "batch01": {
+      "n": 10,
+      "json_valid": 1.0,
+      "schema_valid": 1.0,
+      "constraints_valid": 1.0,
+      "selection_correct": 1.0,
+      "exact_match": 1.0,
+      "normalized_json_valid": 1.0,
+      "normalized_schema_valid": 1.0,
+      "normalized_constraints_valid": 1.0,
+      "normalized_selection_correct": 1.0,
+      "normalized_exact_match": 1.0,
+      "no_match_n": 4,
+      "ok_n": 6,
+      "no_match_exact_rate": 1.0,
+      "no_match_precision": 1.0,
+      "ok_exact_rate": 1.0,
+      "false_accept_rate": 0.0,
+      "false_reject_rate": 0.0,
+      "invalid_response_count": 0,
+      "status_counts": {
+        "ok": 6,
+        "no_match": 4
+      },
+      "mean_latency_s": 3.686,
+      "p95_latency_s": 4.377,
+      "by_scenario": {
+        "allergy_or_avoid": {
+          "n": 2,
+          "exact_match": 1.0,
+          "constraints_valid": 1.0
+        },
+        "expiry_priority": {
+          "n": 2,
+          "exact_match": 1.0,
+          "constraints_valid": 1.0
+        },
+        "full_inventory": {
+          "n": 2,
+          "exact_match": 1.0,
+          "constraints_valid": 1.0
+        },
+        "missing_allowed": {
+          "n": 2,
+          "exact_match": 1.0,
+          "constraints_valid": 1.0
+        },
+        "no_equipment": {
+          "n": 1,
+          "exact_match": 1.0,
+          "constraints_valid": 1.0
+        },
+        "no_match_cuisine": {
+          "n": 1,
+          "exact_match": 1.0,
+          "constraints_valid": 1.0
+        }
+      }
+    },
+    "batch02": {
+      "n": 100,
+      "json_valid": 1.0,
+      "schema_valid": 1.0,
+      "constraints_valid": 0.87,
+      "selection_correct": 0.75,
+      "exact_match": 0.75,
+      "normalized_json_valid": 1.0,
+      "normalized_schema_valid": 1.0,
+      "normalized_constraints_valid": 0.87,
+      "normalized_selection_correct": 0.75,
+      "normalized_exact_match": 0.75,
+      "no_match_n": 50,
+      "ok_n": 50,
+      "no_match_exact_rate": 0.82,
+      "no_match_precision": 0.8542,
+      "ok_exact_rate": 0.68,
+      "false_accept_rate": 0.18,
+      "false_reject_rate": 0.14,
+      "invalid_response_count": 0,
+      "status_counts": {
+        "no_match": 48,
+        "ok": 52
+      },
+      "mean_latency_s": 3.723,
+      "p95_latency_s": 4.247,
+      "by_scenario": {
+        "allergy_or_avoid_all": {
+          "n": 10,
+          "exact_match": 0.7,
+          "constraints_valid": 0.7
+        },
+        "allergy_or_avoid_alternative": {
+          "n": 10,
+          "exact_match": 0.1,
+          "constraints_valid": 0.7
+        },
+        "constraint_alternative": {
+          "n": 10,
+          "exact_match": 1.0,
+          "constraints_valid": 1.0
+        },
+        "expiry_priority": {
+          "n": 10,
+          "exact_match": 0.9,
+          "constraints_valid": 1.0
+        },
+        "full_inventory": {
+          "n": 10,
+          "exact_match": 1.0,
+          "constraints_valid": 1.0
+        },
+        "missing_allowed": {
+          "n": 10,
+          "exact_match": 0.4,
+          "constraints_valid": 0.9
+        },
+        "missing_forbidden": {
+          "n": 10,
+          "exact_match": 0.7,
+          "constraints_valid": 0.7
+        },
+        "no_equipment": {
+          "n": 10,
+          "exact_match": 1.0,
+          "constraints_valid": 1.0
+        },
+        "no_match_cuisine": {
+          "n": 10,
+          "exact_match": 0.8,
+          "constraints_valid": 0.8
+        },
+        "no_match_method": {
+          "n": 10,
+          "exact_match": 0.9,
+          "constraints_valid": 0.9
+        }
+      }
+    }
+  },
+  "prior_regression_baseline": {
+    "heldout": {
+      "base": {
+        "n": 100,
+        "json_valid": 0.0,
+        "schema_valid": 0.0,
+        "constraints_valid": 0.0,
+        "selection_correct": 0.0,
+        "exact_match": 0.0,
+        "normalized_json_valid": 1.0,
+        "normalized_schema_valid": 0.73,
+        "normalized_constraints_valid": 0.0,
+        "normalized_selection_correct": 0.39,
+        "normalized_exact_match": 0.0,
+        "no_match_n": 50,
+        "ok_n": 50,
+        "no_match_exact_rate": 0.0,
+        "no_match_precision": null,
+        "ok_exact_rate": 0.0,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.0,
+        "invalid_response_count": 100,
+        "status_counts": {
+          "None": 100
+        },
+        "mean_latency_s": 3.245,
+        "p95_latency_s": 3.765,
+        "by_scenario": {
+          "allergy_or_avoid_all": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "allergy_or_avoid_alternative": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "constraint_alternative": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "expiry_priority": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "full_inventory": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "missing_allowed": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "missing_forbidden": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "no_equipment": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "no_match_cuisine": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "no_match_method": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          }
+        }
+      },
+      "batch01": {
+        "n": 100,
+        "json_valid": 1.0,
+        "schema_valid": 1.0,
+        "constraints_valid": 0.28,
+        "selection_correct": 0.32,
+        "exact_match": 0.28,
+        "normalized_json_valid": 1.0,
+        "normalized_schema_valid": 1.0,
+        "normalized_constraints_valid": 0.28,
+        "normalized_selection_correct": 0.32,
+        "normalized_exact_match": 0.28,
+        "no_match_n": 50,
+        "ok_n": 50,
+        "no_match_exact_rate": 0.0,
+        "no_match_precision": null,
+        "ok_exact_rate": 0.56,
+        "false_accept_rate": 1.0,
+        "false_reject_rate": 0.0,
+        "invalid_response_count": 0,
+        "status_counts": {
+          "ok": 100
+        },
+        "mean_latency_s": 3.646,
+        "p95_latency_s": 4.208,
+        "by_scenario": {
+          "allergy_or_avoid_all": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "allergy_or_avoid_alternative": {
+            "n": 10,
+            "exact_match": 0.3,
+            "constraints_valid": 0.3
+          },
+          "constraint_alternative": {
+            "n": 10,
+            "exact_match": 0.9,
+            "constraints_valid": 0.9
+          },
+          "expiry_priority": {
+            "n": 10,
+            "exact_match": 0.7,
+            "constraints_valid": 0.7
+          },
+          "full_inventory": {
+            "n": 10,
+            "exact_match": 0.9,
+            "constraints_valid": 0.9
+          },
+          "missing_allowed": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "missing_forbidden": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "no_equipment": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "no_match_cuisine": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "no_match_method": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          }
+        }
+      },
+      "batch02": {
+        "n": 100,
+        "json_valid": 1.0,
+        "schema_valid": 1.0,
+        "constraints_valid": 0.42,
+        "selection_correct": 0.36,
+        "exact_match": 0.36,
+        "normalized_json_valid": 1.0,
+        "normalized_schema_valid": 1.0,
+        "normalized_constraints_valid": 0.42,
+        "normalized_selection_correct": 0.36,
+        "normalized_exact_match": 0.36,
+        "no_match_n": 50,
+        "ok_n": 50,
+        "no_match_exact_rate": 0.0,
+        "no_match_precision": null,
+        "ok_exact_rate": 0.72,
+        "false_accept_rate": 1.0,
+        "false_reject_rate": 0.0,
+        "invalid_response_count": 0,
+        "status_counts": {
+          "ok": 100
+        },
+        "mean_latency_s": 3.64,
+        "p95_latency_s": 4.123,
+        "by_scenario": {
+          "allergy_or_avoid_all": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "allergy_or_avoid_alternative": {
+            "n": 10,
+            "exact_match": 0.5,
+            "constraints_valid": 0.5
+          },
+          "constraint_alternative": {
+            "n": 10,
+            "exact_match": 1.0,
+            "constraints_valid": 1.0
+          },
+          "expiry_priority": {
+            "n": 10,
+            "exact_match": 0.8,
+            "constraints_valid": 0.9
+          },
+          "full_inventory": {
+            "n": 10,
+            "exact_match": 0.9,
+            "constraints_valid": 0.9
+          },
+          "missing_allowed": {
+            "n": 10,
+            "exact_match": 0.4,
+            "constraints_valid": 0.9
+          },
+          "missing_forbidden": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "no_equipment": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "no_match_cuisine": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "no_match_method": {
+            "n": 10,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          }
+        }
+      }
+    },
+    "regression": {
+      "base": {
+        "n": 10,
+        "json_valid": 0.0,
+        "schema_valid": 0.0,
+        "constraints_valid": 0.0,
+        "selection_correct": 0.0,
+        "exact_match": 0.0,
+        "normalized_json_valid": 1.0,
+        "normalized_schema_valid": 0.6,
+        "normalized_constraints_valid": 0.0,
+        "normalized_selection_correct": 0.3,
+        "normalized_exact_match": 0.0,
+        "no_match_n": 4,
+        "ok_n": 6,
+        "no_match_exact_rate": 0.0,
+        "no_match_precision": null,
+        "ok_exact_rate": 0.0,
+        "false_accept_rate": 0.0,
+        "false_reject_rate": 0.0,
+        "invalid_response_count": 10,
+        "status_counts": {
+          "None": 10
+        },
+        "mean_latency_s": 3.257,
+        "p95_latency_s": 3.95,
+        "by_scenario": {
+          "allergy_or_avoid": {
+            "n": 2,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "expiry_priority": {
+            "n": 2,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "full_inventory": {
+            "n": 2,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "missing_allowed": {
+            "n": 2,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "no_equipment": {
+            "n": 1,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "no_match_cuisine": {
+            "n": 1,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          }
+        }
+      },
+      "batch01": {
+        "n": 10,
+        "json_valid": 1.0,
+        "schema_valid": 1.0,
+        "constraints_valid": 0.6,
+        "selection_correct": 0.6,
+        "exact_match": 0.6,
+        "normalized_json_valid": 1.0,
+        "normalized_schema_valid": 1.0,
+        "normalized_constraints_valid": 0.6,
+        "normalized_selection_correct": 0.6,
+        "normalized_exact_match": 0.6,
+        "no_match_n": 4,
+        "ok_n": 6,
+        "no_match_exact_rate": 0.0,
+        "no_match_precision": null,
+        "ok_exact_rate": 1.0,
+        "false_accept_rate": 1.0,
+        "false_reject_rate": 0.0,
+        "invalid_response_count": 0,
+        "status_counts": {
+          "ok": 10
+        },
+        "mean_latency_s": 3.618,
+        "p95_latency_s": 4.054,
+        "by_scenario": {
+          "allergy_or_avoid": {
+            "n": 2,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "expiry_priority": {
+            "n": 2,
+            "exact_match": 1.0,
+            "constraints_valid": 1.0
+          },
+          "full_inventory": {
+            "n": 2,
+            "exact_match": 1.0,
+            "constraints_valid": 1.0
+          },
+          "missing_allowed": {
+            "n": 2,
+            "exact_match": 1.0,
+            "constraints_valid": 1.0
+          },
+          "no_equipment": {
+            "n": 1,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "no_match_cuisine": {
+            "n": 1,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          }
+        }
+      },
+      "batch02": {
+        "n": 10,
+        "json_valid": 1.0,
+        "schema_valid": 1.0,
+        "constraints_valid": 0.6,
+        "selection_correct": 0.6,
+        "exact_match": 0.6,
+        "normalized_json_valid": 1.0,
+        "normalized_schema_valid": 1.0,
+        "normalized_constraints_valid": 0.6,
+        "normalized_selection_correct": 0.6,
+        "normalized_exact_match": 0.6,
+        "no_match_n": 4,
+        "ok_n": 6,
+        "no_match_exact_rate": 0.0,
+        "no_match_precision": null,
+        "ok_exact_rate": 1.0,
+        "false_accept_rate": 1.0,
+        "false_reject_rate": 0.0,
+        "invalid_response_count": 0,
+        "status_counts": {
+          "ok": 10
+        },
+        "mean_latency_s": 3.628,
+        "p95_latency_s": 4.38,
+        "by_scenario": {
+          "allergy_or_avoid": {
+            "n": 2,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "expiry_priority": {
+            "n": 2,
+            "exact_match": 1.0,
+            "constraints_valid": 1.0
+          },
+          "full_inventory": {
+            "n": 2,
+            "exact_match": 1.0,
+            "constraints_valid": 1.0
+          },
+          "missing_allowed": {
+            "n": 2,
+            "exact_match": 1.0,
+            "constraints_valid": 1.0
+          },
+          "no_equipment": {
+            "n": 1,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          },
+          "no_match_cuisine": {
+            "n": 1,
+            "exact_match": 0.0,
+            "constraints_valid": 0.0
+          }
+        }
+      }
+    }
+  },
+  "training": {
+    "steps_completed": 176,
+    "training_loss_combined": 0.6045349171723832,
+    "resumed_this_invocation": false,
+    "early_stopped": false
+  },
+  "limits": [
+    "Synthetic and unreviewed, NOT evidence of clinical/production food safety.",
+    "Generation metrics are raw-model metrics: rules are not used to improve score.",
+    "Loss combines token CE and binary decision CE; not directly comparable with Batch01/02 loss.",
+    "Batch01/02 old tests are regression only; Batch03 heldout uses unique novel candidate IDs; not real-world validation.",
+    "Default compares Batch02/03; optional all-baselines evaluates Base/01 on same new cases."
+  ]
+}

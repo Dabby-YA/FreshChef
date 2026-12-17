@@ -10,10 +10,10 @@ from sqlalchemy import create_engine, text
 from sqlalchemy.pool import NullPool
 from .db import database_url
 from .security import Claims, require, authorized
-from . import ai_provider, mail_provider
+from . import ai_provider, mail_provider, batch03_recipes
 
 router = APIRouter(prefix="/api/v1", include_in_schema=False)
-REVISION = "0001"
+REVISION = "0002"
 PROBE_TTL_SECONDS = 5
 
 
@@ -67,7 +67,7 @@ def ready_response(request):
     if result["status"] != "ready":
         return JSONResponse({"success":False,"error":{"code":"DATABASE_UNAVAILABLE",
                                     "message":"資料庫暫時無法連線"}}, status_code=503)
-    return ok({"status":"ok","database":"connected","version":"1.3.5"})
+    return ok({"status":"ok","database":"connected","version":"1.3.6"})
 
 
 @router.get("/health")
@@ -91,6 +91,15 @@ def service_config():
     # 純本機驗證。不寄信、不發 AI 請求，不回傳 host、模型、key 或帳號。
     result = {}
     for service, vision in (("ai_text",False),("ai_vision",True)):
+        if not vision and os.getenv("AI_RECIPE_PROVIDER","external") != "external":
+            try:
+                if not batch03_recipes.enabled(): raise ValueError()
+                batch03_recipes.assert_local_target(database_url())
+                batch03_recipes.model_config()
+                result[service] = "configured"
+            except Exception:
+                result[service] = "invalid"
+            continue
         if os.getenv("AI_ENABLED") != "1":
             result[service] = "disabled"
             continue

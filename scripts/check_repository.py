@@ -14,6 +14,7 @@ ROOT = Path(__file__).resolve().parents[1]
 REQUIRED = (
     "README.md", ".env.example", ".gitignore", ".gitattributes", ".python-version", ".nvmrc",
     "pyproject.toml", "frontend/package.json", "backend/main.py",
+    "database/002_recipe_classifications.sql", "docs/FreshChef_API_V1.3.6.yaml", "alembic/versions/0002_recipe_classifications.py",
     "database/001_schema.sql", "database/seed.sql", "alembic/versions/0001_baseline.py",
     "frontend/index.html", "frontend/admin.html", "docs/FreshChef_API_V1.3.5.yaml",
     "compose.yaml", "compose.test.yaml", ".github/workflows/ci.yml",

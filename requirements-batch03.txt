@@ -1,0 +1,6 @@
+# Install separately in .local-data/batch03-venv. PyTorch installed separately.
+# Versions reported in actual Batch03 training run; inference compatibility still needs target-machine test.
+transformers==5.24.1
+accelerate==1.16.0
+peft==0.22.0
+python-dotenv==1.2.2

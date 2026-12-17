@@ -66,6 +66,31 @@ def test_recipe_workflow(monkeypatch):
         recipes=call("POST","/recipes/recommendations",data=data,token=u)
         assert len(recipes)==1 and recipes[0]["title"]=="番茄炒蛋"
         rid=recipes[0]["id"];assert call("GET",f"/recipes/{rid}",token=u)==recipes[0]
+        assert recipes[0]["cuisine_codes"]==recipes[0]["method_codes"]==[]
+        # Batch 17：舊客戶端仍可用；真正的 PG 多對多持久化、反向查詢及越權測試。
+        tagged={**base,"cuisine_codes":["japanese"],"method_codes":["stir_fry"]}
+        filter_data={**data,"cuisine_codes":["japanese","thai"],"method_codes":["stir_fry"]}
+        def tagged_generate(system,context,image=None):
+            assert context["cuisine_codes"]==["japanese","thai"]
+            assert context["method_codes"]==["stir_fry"]
+            assert context["cuisine_catalog"]["japanese"]=="日式"
+            assert context["method_catalog"]["stir_fry"]=="炒"
+            return {"recipes":[base,{**tagged,"cuisine_codes":["italian"]},tagged]},"test-double"
+        monkeypatch.setattr("backend.ai_provider.generate",tagged_generate)
+        filtered=call("POST","/recipes/recommendations",data=filter_data,token=u)
+        assert len(filtered)==1
+        tid=filtered[0]["id"]
+        assert filtered[0]["cuisine_codes"]==["japanese"] and filtered[0]["method_codes"]==["stir_fry"]
+        assert call("GET",f"/recipes/{tid}",token=u)==filtered[0]
+        call("GET",f"/recipes/{tid}",404,token=v)
+        call("POST","/recipes/recommendations",400,{**data,"cuisine_codes":["invalid"]},u)
+        with transaction() as s:
+            assert s.scalar(text("SELECT count(*) FROM cuisine_styles"))==12
+            assert s.scalar(text("SELECT count(*) FROM cooking_methods"))==12
+            assert s.scalar(text("SELECT cuisine_code FROM recipe_cuisines WHERE recipe_id=:id"),{"id":tid})=="japanese"
+            assert s.scalar(text("SELECT method_code FROM recipe_methods WHERE recipe_id=:id"),{"id":tid})=="stir_fry"
+            assert s.scalar(text("SELECT request_json->'cuisine_codes' FROM recipe_recommendations WHERE id=(SELECT recommendation_id FROM recipes WHERE id=:id)"),{"id":tid})==["japanese","thai"]
+        monkeypatch.setattr("backend.ai_provider.generate",mock_generate)
         assert call("GET","/ingredients",token=u)==before
         call("GET",f"/recipes/{rid}",404,token=v)
         assert call("GET","/recipes/history",token=u)==[]

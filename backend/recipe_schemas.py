@@ -4,6 +4,7 @@ from decimal import Decimal,InvalidOperation
 from uuid import UUID
 from pydantic import Field,StringConstraints,field_validator,model_validator
 from .inventory_schemas import StrictBody,ID,FoodName,Stock
+from .recipe_classifications import CuisineCodes,MethodCodes,unique_codes
 
 Difficulty=Literal["easy","medium","hard"]
 IDs=Annotated[list[ID],Field(max_length=1000)]
@@ -17,6 +18,14 @@ class RecipeRequest(StrictBody):
     prioritize_expiring: bool=True
     count: Annotated[int,Field(ge=1,le=5)]=3
     difficulty: Literal["all","easy","medium","hard"]="all"
+
+    cuisine_codes: CuisineCodes=Field(default_factory=list)
+    method_codes: MethodCodes=Field(default_factory=list)
+
+    @field_validator("cuisine_codes","method_codes")
+    @classmethod
+    def classification_codes(cls,v):
+        return unique_codes(v)
 
     @field_validator("ingredient_ids","kitchenware_ids","member_ids")
     @classmethod
@@ -69,6 +78,14 @@ class Candidate(StrictBody):
     steps: Annotated[list[Step],Field(min_length=1,max_length=50)]
     kitchenware_ids: Annotated[list[ID],Field(max_length=50)]
     warnings: Annotated[list[Warning],Field(max_length=20)]=Field(default_factory=list)
+    cuisine_codes: CuisineCodes=Field(default_factory=list)
+    method_codes: MethodCodes=Field(default_factory=list)
+
+    @field_validator("cuisine_codes","method_codes")
+    @classmethod
+    def classification_codes(cls,v):
+        return unique_codes(v)
+
     @field_validator("steps","warnings")
     @classmethod
     def legal_list(cls,v):

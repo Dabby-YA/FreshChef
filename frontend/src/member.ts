@@ -92,16 +92,16 @@ function render(){
 }
 const input=(label:string,name:string,type='text',v='',extra='')=>'<label>'+label+'<input required name="'+name+'" type="'+type+'" value="'+E(v)+'" '+extra+'></label>';
 const emailField=()=>input('Email','email','email',loginEmail,'maxlength="254" autocomplete="email"');
-const pw=(label:string,name:string,auto='new-password')=>input(label,name,'password','','minlength="8" maxlength="128" autocomplete="'+auto+'"');
+const pw=(label:string,name:string,auto='new-password')=>input(label,name,'password','','minlength="4" maxlength="128" autocomplete="'+auto+'"');
 const nameField=(v='')=>input('顯示名稱','display_name','text',v,'maxlength="100" autocomplete="nickname"');
 const link=(page:Page,label:string)=>'<a class="text-link" href="#'+page+'">'+label+'</a>';
 const submit=(label:string)=>'<button class="primary" type="submit">'+label+'</button>';
 function authPage(page:string){
   let fields='',actions='',button='';
   if(page==='1'){fields=emailField()+pw('密碼','password','current-password');button='登入';actions=link(2,'註冊新會員')+' · '+link('forgot','忘記密碼');}
-  if(page==='2'){fields=emailField()+nameField()+pw('密碼（至少 8 字元）','password');button='註冊';actions=link(1,'返回登入');}
+  if(page==='2'){fields=emailField()+nameField()+pw('密碼（至少 4 字元）','password');button='註冊';actions=link(1,'返回登入');}
   if(page==='forgot'){fields=emailField();button='寄送重設通知';actions=link('reset','已有重設憑證')+' · '+link(1,'返回登入');}
-  if(page==='reset'){fields=input('重設憑證','reset_token','password','','maxlength="512" autocomplete="off"')+pw('新密碼','new_password');button='重設密碼';actions=link(1,'返回登入');}
+  if(page==='reset'){fields=input('重設憑證','reset_token','password','','maxlength="512" autocomplete="off"')+pw('新密碼（至少 4 字元）','new_password');button='重設密碼';actions=link(1,'返回登入');}
   root.innerHTML='<div class="card auth-card"><div class="hero"><div><div class="eyebrow">FRESHCHEF AI</div><h2>把新鮮留在每一天</h2></div><img src="./assets/cat.svg" alt="FreshChef 貓咪"></div>'+heading(page)+'<form id="auth-form" class="form">'+fields+(page==='forgot'?'<p class="notice">需要伺服器配置 SMTP；未配置時會顯示 API 錯誤。</p>':'')+errorBlock+submit(button)+'</form><div class="bar">'+actions+'</div></div>';
   ctx.bindForm('auth-form',async(f,alive)=>{
     const data=Object.fromEntries(f);
@@ -126,7 +126,7 @@ function avatarMarkup(u:User){
   return '<div class="avatar" aria-label="預設頭像">👤</div>';
 }
 function profile(u:User){
-  root.innerHTML=heading(20,'管理你的會員資料與登入安全。')+'<div class="profile-grid"><div class="card">'+avatarMarkup(u)+'<h2>個人資料</h2><p class="muted">Email：'+E(u.email)+'</p><form id="profile-form" class="form">'+nameField(u.display_name)+errorBlock+submit('儲存名稱')+'</form></div><div class="card"><h2>上傳頭像</h2><form id="avatar-form" class="form"><label>JPEG / PNG（最多 5 MiB）<input required type="file" name="file" accept="image/jpeg,image/png"></label>'+errorBlock+submit('上傳')+'</form></div><div class="card"><h2>修改密碼</h2><form id="password-form" class="form">'+pw('目前密碼','current_password','current-password')+pw('新密碼','new_password')+errorBlock+submit('修改密碼')+'</form><p class="muted">修改成功後需要重新登入。</p></div><div class="card"><h2>登入狀態</h2><p>登出將撤銷目前登入憑證。</p><button id="logout" class="danger">登出</button></div></div>';
+  root.innerHTML=heading(20,'管理你的會員資料與登入安全。')+'<div class="profile-grid"><div class="card">'+avatarMarkup(u)+'<h2>個人資料</h2><p class="muted">Email：'+E(u.email)+'</p><form id="profile-form" class="form">'+nameField(u.display_name)+errorBlock+submit('儲存名稱')+'</form></div><div class="card"><h2>上傳頭像</h2><form id="avatar-form" class="form"><label>JPEG / PNG（最多 5 MiB）<input required type="file" name="file" accept="image/jpeg,image/png"></label>'+errorBlock+submit('上傳')+'</form></div><div class="card"><h2>修改密碼</h2><form id="password-form" class="form">'+pw('目前密碼','current_password','current-password')+pw('新密碼（至少 4 字元）','new_password')+errorBlock+submit('修改密碼')+'</form><p class="muted">修改成功後需要重新登入。</p></div><div class="card"><h2>登入狀態</h2><p>登出將撤銷目前登入憑證。</p><button id="logout" class="danger">登出</button></div></div>';
   ctx.bindForm('profile-form',async(f,alive)=>{const r=await api<User>(role,'/users/me',{method:'PATCH',data:Object.fromEntries(f)});if(alive()){user=r;render();toast('名稱已更新');}});
   ctx.bindForm('avatar-form',async(f,alive)=>{const file=f.get('file');if(!(file instanceof File)||file.size>5*1024*1024)throw Error('請選擇不超過 5 MiB 的圖片');const r=await api<User>(role,'/users/me/avatar',{method:'POST',data:f});if(alive()){user=r;render();toast('頭像已更新');}});
   ctx.bindForm('password-form',async(f)=>{const t=token(role);await api(role,'/users/me/password',{method:'PATCH',data:Object.fromEntries(f)});if(t===token(role))clearSession('密碼修改成功，請重新登入。');});

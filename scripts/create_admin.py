@@ -7,11 +7,12 @@ from sqlalchemy.exc import IntegrityError
 from werkzeug.security import generate_password_hash
 from backend.db import transaction
 from backend.models import Admin
+from backend.schemas import PASSWORD_MIN_LENGTH,PASSWORD_MAX_LENGTH
 
 def main():
     name=input("管理者名稱：").strip()
-    pw=getpass("密碼（至少 12 字元）：")
-    if not 1<=len(name)<=100 or not 12<=len(pw)<=128 or pw!=getpass("確認密碼："):
+    pw=getpass(f"密碼（至少 {PASSWORD_MIN_LENGTH} 字元）：")
+    if not 1<=len(name)<=100 or not PASSWORD_MIN_LENGTH<=len(pw)<=PASSWORD_MAX_LENGTH or pw!=getpass("確認密碼："):
         raise SystemExit("輸入不合法")
     try:
         with transaction() as session:
