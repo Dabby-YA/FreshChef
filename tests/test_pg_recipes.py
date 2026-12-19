@@ -109,8 +109,40 @@ def test_recipe_workflow(monkeypatch):
         assert {r["id"]:r["stock_status"] for r in result["updated_ingredients"]}=={egg:"depleted",tomato:"remaining"}
         assert call("POST",f"/recipes/{rid}/complete",data={**payload,"consumptions":list(reversed(payload["consumptions"]))},token=u)==result
         call("POST",f"/recipes/{rid}/complete",409,{**payload,"consumptions":[{"ingredient_id":egg,"stock_status":"remaining"}]},u)
-        assert call("GET","/recipes/history",token=u)==recipes
+        rows=call("GET","/recipes/history",token=u)
+        assert len(rows)==1 and rows[0]["rating"] is None and rows[0]["cooking_id"]==result["cooking_id"]
+        assert {k:rows[0][k] for k in recipes[0]}==recipes[0]
+        assert rows[0]["cooked_at"]
+        cid=result["cooking_id"]; path=f"/recipes/history/{cid}/rating"
+        call("PUT",path,404,{"rating":5},v)
+        for bad in ({"rating":0},{"rating":6},{"rating":True},{"rating":"5"},{"rating":3.5},{},{"rating":4,"user_id":99}):
+            call("PUT",path,400,bad,u)
+        baseline=call("GET","/ingredients",token=u)
+        assert call("PUT",path,data={"rating":5},token=u)=={"cooking_id":cid,"rating":5}
+        assert call("PUT",path,data={"rating":5},token=u)=={"cooking_id":cid,"rating":5}
+        assert call("GET","/recipes/history",token=u)[0]["rating"]==5
+        assert call("PUT",path,data={"rating":3},token=u)["rating"]==3
+        assert call("PUT",path,data={"rating":None},token=u)["rating"] is None
+        assert call("GET","/ingredients",token=u)==baseline
+        # 同一道食譜再次完成、評價互相獨立；原 UUID 不會重扣或重寫評價。
+        rated={ "request_id":str(uuid.uuid4()),"consumptions":[{"ingredient_id":tomato,"stock_status":"remaining"}],"rating":4}
+        second=call("POST",f"/recipes/{rid}/complete",data=rated,token=u)
+        cid2=second["cooking_id"]
+        assert cid2!=cid
+        assert [r["rating"] for r in call("GET","/recipes/history",token=u)]==[4,None]
+        assert call("PUT",f"/recipes/history/{cid2}/rating",data={"rating":2},token=u)["rating"]==2
+        assert call("POST",f"/recipes/{rid}/complete",data=rated,token=u)==second
+        call("POST",f"/recipes/{rid}/complete",409,{**rated,"rating":5},u)
+        assert [r["rating"] for r in call("GET","/recipes/history",token=u)]==[2,None]
         assert call("GET","/recipes/history",token=v)==[]
+        with transaction() as s:
+            assert s.scalar(text("SELECT rating FROM cooking_history WHERE id=:i"),{"i":cid2})==2
+            assert s.scalar(text("SELECT rating FROM cooking_history WHERE id=:i"),{"i":cid}) is None
+            assert s.scalar(text("SELECT count(*) FROM ingredient_usage_logs WHERE cooking_id=:i"),{"i":cid2})==1
+        from sqlalchemy.exc import IntegrityError
+        with pytest.raises(IntegrityError):
+            with transaction() as s:
+                s.execute(text("UPDATE cooking_history SET rating=6 WHERE id=:i"),{"i":cid2})
         with transaction() as s:
             assert s.scalar(text("SELECT count(*) FROM ingredient_usage_logs WHERE cooking_id=:i"),{"i":result["cooking_id"]})==2
             assert s.scalar(text("SELECT count(*) FROM ocr_records WHERE user_id=(SELECT id FROM users WHERE email=:e)"),{"e":emails[0]})==1

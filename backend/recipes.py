@@ -8,7 +8,7 @@ from .ingredients import Member,Ident,owned,cat_map,serialize
 from .inventory_rules import today_tw
 from .models import (Ingredient,Kitchenware,UserKitchenware,FamilyMember,MemberFoodRestriction,
     Recommendation,Recipe,RecipeIngredient,RecipeStep,RecipeKitchenware,CookingHistory,RecipeCuisine,RecipeMethod)
-from .recipe_schemas import RecipeRequest,CompleteRecipe
+from .recipe_schemas import RecipeRequest,CompleteRecipe,CookingRating
 from .recipe_rules import (SYSTEM,PROMPT_VERSION,norm,conflict,validate_candidate,rank_recipes,completion_hash)
 from . import ai_provider, batch03_recipes
 from .recipe_classifications import CUISINES,METHODS
@@ -112,14 +112,26 @@ def details(s,row):
 @router.get("/recipes/history",operation_id="get_recipes_history")
 def history(claims:Member):
     with authorized(claims) as (s,u,_):
-        rows=s.scalars(select(Recipe).join(CookingHistory,
+        rows=s.execute(select(Recipe,CookingHistory).join(CookingHistory,
             (CookingHistory.recipe_id==Recipe.id)&(CookingHistory.user_id==Recipe.user_id))
             .where(Recipe.user_id==u.id).order_by(CookingHistory.created_at.desc(),CookingHistory.id.desc()))
         result=[];cache={}
-        for r in rows:
+        for r,cooking in rows:
             if r.id not in cache: cache[r.id]=details(s,r)
-            result.append(cache[r.id])
+            result.append({**cache[r.id],"cooking_id":cooking.id,"rating":cooking.rating,
+                           "cooked_at":cooking.created_at.isoformat()})
         return ok(result)
+
+@router.put("/recipes/history/{cooking_id}/rating",operation_id="put_recipes_history_cooking_id_rating")
+def rate_cooking(cooking_id:Ident,body:CookingRating,claims:Member):
+    # 評價只異動本人單次料理紀錄，不重新完成、不扣庫存、不改原重送指紋。
+    with authorized(claims) as (s,u,_):
+        row=s.scalar(select(CookingHistory).where(CookingHistory.id==cooking_id,
+            CookingHistory.user_id==u.id).with_for_update())
+        if row is None: fail(404,"NOT_FOUND","料理紀錄不存在或不可存取")
+        row.rating=body.rating
+        s.flush()
+        return ok({"cooking_id":row.id,"rating":row.rating})
 
 @router.get("/recipes/{id}",operation_id="get_recipes_id")
 def detail(id:Ident,claims:Member):
@@ -146,7 +158,7 @@ def complete(id:Ident,body:CompleteRecipe,claims:Member):
                 invalid("食材不在食譜、已用完、已過期或效期未確認")
             if conflict([food.name],restrictions,{"allergen"}): invalid("含家庭過敏食材")
             rows.append(food)
-        cooking=CookingHistory(user_id=u.id,recipe_id=id,request_id=req,request_hash=h,result_json={})
+        cooking=CookingHistory(user_id=u.id,recipe_id=id,request_id=req,request_hash=h,result_json={},rating=body.rating)
         s.add(cooking);s.flush()
         for food in rows:
             new=changes[food.id]

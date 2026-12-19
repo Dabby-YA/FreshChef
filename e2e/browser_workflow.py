@@ -177,14 +177,29 @@ def run(browser, base, tag, password, admin_name, report):
         def cooking():
             goto(a,f"11/{recipe_id}")
             a.locator(f"#complete-form [name=status-{ingredient_id}]").select_option("depleted")
+            a.locator('#complete-form .rating-star').nth(4).click()
             a.once("dialog",lambda d:d.accept())
             result = action(a,"POST",f"/recipes/{recipe_id}/complete",200,lambda:submit(a,"#complete-form"))
             assert result["updated_ingredients"][0]["stock_status"]=="depleted"
             expect(a.get_by_role("heading",name=re.compile("已保存料理紀錄"))).to_be_visible()
             a.get_by_role("link",name="查看料理日記",exact=True).click()
             expect(a.get_by_role("heading",name=RECIPE_NAME)).to_be_visible()
+            cid=result["cooking_id"]
+            form=f"#rating-form-{cid}"; saved=a.locator(f"#rating-saved-{cid}")
+            expect(saved).to_have_text("5 / 5 顆星")
+            assert direct(a,"GET","/recipes/history",200)[0]["rating"]==5
+            a.locator(form+' .rating-star').nth(2).click()
+            action(a,"PUT",f"/recipes/history/{cid}/rating",200,lambda:submit(a,form))
+            expect(saved).to_have_text("3 / 5 顆星")
+            a.reload()
+            expect(saved).to_have_text("3 / 5 顆星")
+            a.locator(form+' [name=rating][value=""]').check()
+            action(a,"PUT",f"/recipes/history/{cid}/rating",200,lambda:submit(a,form))
+            expect(saved).to_have_text("尚未評價")
+            assert direct(a,"GET","/recipes/history",200)[0]["rating"] is None
             assert direct(a,"GET","/ingredients",200)==[]
-        step("E2E-08 料理完成、已用完與料理日記",cooking)
+            return cid
+        cooking_id=step("E2E-08 料理完成、已用完與料理日記",cooking)
 
         def nutrition():
             goto(a,"15")
@@ -201,10 +216,65 @@ def run(browser, base, tag, password, admin_name, report):
             goto(a,"13")
             a.locator("#market-search [name=keyword]").fill("牛番茄")
             action(a,"GET","/shopping/prices",200,lambda:submit(a,"#market-search"))
-            item=a.locator(".market-grid > article").filter(has=a.get_by_role("heading",name="牛番茄",exact=True))
-            expect(item).to_contain_text("合成展示")
-            item.get_by_role("link",name="商品詳細・整包估價").click()
+            store_card=a.locator(".market-grid > article.store-card").filter(has=a.get_by_role("heading",name="全聯",exact=True))
+            expect(store_card).to_contain_text("合成展示")
+            expect(store_card).to_contain_text("牛番茄")
+            store_card.get_by_role("link",name="商品詳細・整包估價").first.click()
             expect(a.locator("#quote-results")).to_contain_text("合成展示估價")
+            # Batch18.1：520 g + 0.521 kg 合併為 1041 克後才整包進位。
+            for amount,unit in ((520,"g"),(0.521,"kg")):
+                direct(a,"POST","/shopping/items",201,payload={"name":"牛番茄","quantity":amount,"unit":unit,"checked":False})
+            before=direct(a,"GET","/shopping/items",200)
+            stock=direct(a,"GET","/ingredients",200)
+            tomato=[x for x in before if x["name"]=="牛番茄"]
+            goto(a,"12")
+            expect(a.locator("#compare-selected")).to_be_disabled()
+            for x in tomato:
+                a.locator(f"#compare-item-{x['id']}").check()
+            expect(a.locator("#compare-selected")).to_have_text("比價已選項目（2）")
+            a.locator('[data-shop-filter="checked"]').click()
+            expect(a.locator("#compare-count")).to_contain_text("目前顯示 0 項")
+            a.locator('[data-shop-filter="all"]').click()
+            expect(a.locator("#compare-selected")).to_have_text("比價已選項目（2）")
+            action(a,"GET","/shopping/prices",200,lambda:a.locator("#compare-selected").click())
+            expect(a.locator("#basket-results > article")).to_have_count(5)
+            whole=a.locator('.basket-store[data-store="全聯"]')
+            expect(whole).to_contain_text("完整估價 NT$ 195.00")
+            expect(whole).to_contain_text("需求 1041 克")
+            expect(whole).to_contain_text("3 包")
+            expect(a.locator(".basket-needs")).not_to_contain_text("番茄 1 顆")
+            assert direct(a,"GET","/shopping/items",200)==before
+            assert direct(a,"GET","/ingredients",200)==stock
+            a.get_by_role("link",name="返回採買清單").click()
+            expect(a.locator("#compare-selected")).to_have_text("比價已選項目（2）")
+            a.locator(f"#compare-item-{shopping_id}").check()
+            action(a,"GET","/shopping/prices",200,lambda:a.locator("#compare-selected").click())
+            expect(whole).to_contain_text("部分估價 NT$ 195.00")
+            expect(a.locator(".basket-lowest")).to_have_count(0)
+            a.set_viewport_size({"width":390,"height":844})
+            expect(a.locator("#basket-results > article")).to_have_count(5)
+            assert a.evaluate("document.documentElement.scrollWidth <= window.innerWidth")
+            a.set_viewport_size({"width":1366,"height":900})
+            a.get_by_role("link",name="返回採買清單").click()
+            a.locator("#compare-clear").click()
+            expect(a.locator("#compare-selected")).to_be_disabled()
+            a.locator("#compare-all").check()
+            expect(a.locator("#compare-selected")).to_have_text("比價已選項目（3）")
+            a.locator("#compare-clear").click()
+            expect(a.locator("#compare-selected")).to_be_disabled()
+            g_item=next(x for x in tomato if x["unit"]=="g")
+            a.locator(f"#shop-price-{g_item['id']}").click()
+            expect(a.locator("#quote-form [name=unit]")).to_have_value("g")
+            expect(a.locator("#quote-form [name=quantity]")).to_have_value("520")
+            expect(a.locator("#quote-results")).to_contain_text("2 包，NT$ 130.00")
+            a.locator("#quote-form [name=unit]").select_option("kg")
+            a.locator("#quote-form [name=quantity]").fill("0.52")
+            submit(a,"#quote-form")
+            expect(a.locator("#quote-results")).to_contain_text("2 包，NT$ 130.00")
+            assert direct(a,"GET","/shopping/items",200)==before
+            assert direct(a,"GET","/ingredients",200)==stock
+            for x in tomato:
+                direct(a,"DELETE",f"/shopping/items/{x['id']}",200)
         step("E2E-10 賣場比價展示價與整包估價",market)
 
         def weekly():
@@ -236,6 +306,7 @@ def run(browser, base, tag, password, admin_name, report):
             assert direct(b,"GET","/recipes/history",200)==[]
             direct(b,"GET",f"/ingredients/{ingredient_id}",404)
             direct(b,"GET",f"/recipes/{recipe_id}",404)
+            direct(b,"PUT",f"/recipes/history/{cooking_id}/rating",404,payload={"rating":1})
             direct(b,"PATCH",f"/shopping/items/{shopping_id}",404,payload={"checked":False})
             assert next(x for x in direct(a,"GET","/shopping/items",200) if x["id"]==shopping_id)["checked"] is True
             direct(b,"GET",f"/meal-plans/{plan_id}",404)

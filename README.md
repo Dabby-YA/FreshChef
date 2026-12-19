@@ -1,3 +1,35 @@
+# FreshChef AI V1.3.6 Modern｜Batch 19
+
+**Batch 19：料理五星偏好記錄。** 完成料理可選填 1～5 顆星；料理日記可修改或取消個別完成紀錄的評價。保留 Batch 18.1 公制換算、Batch 18 採買多選與賣場卡片、Batch 17 × LLM Batch 03。資料庫維持 33 張業務表，Alembic 0003 新增 nullable rating 欄位；原 API-001～060 保留，新增 API-061。
+
+- [Batch 19 功能、實際驗收及 Windows 累積升級](docs/BATCH19_RATINGS.md)
+- [Batch 19 最新 API 契約（61 API）](docs/FreshChef_API_V1.3.6_Batch19.yaml)
+- [Batch 19 Postman collection](postman/FreshChef_Modern_Batch19.postman_collection.json)
+
+本批只儲存會員偏好；尚未將星級用於 LLM 排名或一週晚餐。下列皆為歷史交付說明；資料庫版本、 API 及安裝方式以本批指南為準。
+
+---
+
+# FreshChef AI V1.3.6 Modern｜Batch 18.1
+
+**Batch 18.1：賣場比價公制單位正規化。** 同名食材的 g／克／公克、kg／公斤、ml／毫升、L／公升可以換算，先合併再整包進位；不同量綱與不明包裝單位不得猜測換算。採買原始數量／單位不變，保留 Batch 17 × LLM Batch 03。
+
+- [Batch 18.1 功能、驗收與 Windows 原地升級](docs/BATCH18_1_UNITS.md)
+
+以下 Batch 18 及更早說明為歷史版本；其不自動換算限制已由本批公制規則取代。
+
+---
+
+# FreshChef AI V1.3.6 Modern｜Batch 18
+
+**Batch 18：採買清單多選比價、賣場卡片式呈現。** 保留 Batch 17 × FreshChef LLM Batch 03 與密碼長度修訂。本批只調整前端、驗收及交接文件；不增加 API、資料表或模型訓練需求。
+
+- [Batch 18 功能、測試及 Windows 安全升級說明](docs/BATCH18_SHOPPING.md)
+
+以下保留 Batch 17 的歷史交付說明。
+
+---
+
 # FreshChef AI V1.3.6 Modern｜Batch 17
 
 **2026-12-16 密碼長度修訂：前台會員、管理後台統一至少 4 字元、最多 128 字元；既有帳密不重設。** [修改範圍、驗收與 GitHub 部署](docs/BATCH17_PASSWORD4.md)。短密碼僅適合隔離展示測試，不建議真實公開環境。

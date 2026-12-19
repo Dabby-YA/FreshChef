@@ -173,7 +173,15 @@ class FixtureState:
                 account["recipes"][ident] = recipe
                 return ok([recipe])
             if path == "/recipes/history":
-                return ok(account["history"])
+                return ok(list(reversed(account["history"])))
+            if path.startswith("/recipes/history/") and path.endswith("/rating") and method=="PUT":
+                if not isinstance(body,dict) or set(body)!={"rating"} or (body["rating"] is not None and (type(body["rating"]) is not int or not 1<=body["rating"]<=5)):
+                    return fail(400)
+                ident=int(path.split("/")[3])
+                row=next((r for r in account["history"] if r["cooking_id"]==ident),None)
+                if row is None: return fail(404)
+                row["rating"]=body["rating"]
+                return ok({"cooking_id":ident,"rating":row["rating"]})
             if path.startswith("/recipes/") and path.split("/")[2].isdigit():
                 ident = int(path.split("/")[2])
                 if ident not in account["recipes"]:
@@ -186,8 +194,9 @@ class FixtureState:
                         if c["stock_status"] == "depleted":
                             row["status"] = "depleted"
                         updated.append(row)
-                    account["history"].append(account["recipes"][ident])
-                    return ok({"cooking_id": self.ident(), "updated_ingredients": updated})
+                    cid=self.ident()
+                    account["history"].append({**account["recipes"][ident],"cooking_id":cid,"rating":body.get("rating"),"cooked_at":stamp()})
+                    return ok({"cooking_id":cid,"updated_ingredients":updated})
                 return ok(account["recipes"][ident])
             if path == "/meal-plans" and method == "POST":
                 ident=self.ident()

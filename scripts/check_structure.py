@@ -52,14 +52,18 @@ def main():
                         if not any(k.arg=="operation_id" for k in d.keywords): continue
                         p=ast.literal_eval(d.args[0]).removeprefix("/api/v1")
                         routes[(p,d.func.attr)]=next(ast.literal_eval(k.value) for k in d.keywords if k.arg=="operation_id")
-    assert len(spec)==60 and len(routes)==60
-    assert spec==routes
-    current=operations(yaml.safe_load(source("docs/FreshChef_API_V1.3.6.yaml")))
-    assert current==spec
+    assert len(spec)==60 and len(routes)==61
+    assert all(routes.get(k)==v for k,v in spec.items())
+    historical=operations(yaml.safe_load(source("docs/FreshChef_API_V1.3.6.yaml")))
+    assert historical==spec
+    current=operations(yaml.safe_load(source("docs/FreshChef_API_V1.3.6_Batch19.yaml")))
+    assert current==routes
+    assert set(routes)-set(spec)=={("/recipes/history/{cooking_id}/rating","put")}
+    assert "CHECK (rating BETWEEN 1 AND 5)" in source("database/003_cooking_rating.sql")
     extension=tables(source("database/002_recipe_classifications.sql"))
     assert set(extension)=={"cuisine_styles","cooking_methods","recipe_cuisines","recipe_methods"}
     assert not set(extension)&set(new) and len(new|extension)==33
-    print("PASS 60/60 FastAPI 路由與新舊 operationId 對應；33 表（靜態）")
+    print("PASS 60 項原 FastAPI 與新增 API-061 operationId；33 表與星級限制（靜態）")
     assert not list((ROOT/"frontend").glob("src/**/*.js"))
     assert "strict" in json.loads(source("frontend/tsconfig.json"))["compilerOptions"]
     assert "tsc --noEmit" in json.loads(source("frontend/package.json"))["scripts"]["build"]
@@ -75,7 +79,9 @@ def main():
     assert len(names)==60 and names==expected
     latest=json.loads(source("postman/FreshChef_Modern_Batch17.postman_collection.json"))
     assert {v["name"] for g in latest["item"] for v in g["item"]}==expected
-    print("PASS 60 項 Postman 請求編號、方法及路徑對應（靜態）")
+    batch19=json.loads(source("postman/FreshChef_Modern_Batch19.postman_collection.json"))
+    assert {v["name"] for g in batch19["item"] for v in g["item"]}==expected|{"API-061 PUT /recipes/history/{cooking_id}/rating"}
+    print("PASS 61 項 Postman 請求與原 60 項對應（靜態）")
     print("5/5 PASS；PostgreSQL、ORM、Vite 實際執行另行驗證。")
 
 if __name__=="__main__":

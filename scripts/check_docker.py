@@ -82,7 +82,7 @@ def read_only(base, wait):
         raise RuntimeError("Swagger HTML 不符")
     spec = json.loads(request(base, "/openapi.json"))
     count = sum(m in METHODS for ops in spec["paths"].values() for m in ops)
-    if count != 60 or spec["servers"] != [{"url": "/api/v1"}]:
+    if count != 61 or spec["servers"] != [{"url": "/api/v1"}]:
         raise RuntimeError("OpenAPI 端點數或同源 servers 不符")
     original = (ROOT / "docs/FreshChef_API_V1.3.5.yaml").read_bytes()
     remote = request(base, "/openapi.yaml")
@@ -90,7 +90,8 @@ def read_only(base, wait):
         raise RuntimeError("原始 YAML 內容不一致")
     assert spec["info"]["version"]=="1.3.6"
     assert request(base,"/openapi-v1.3.6.yaml")==(ROOT/"docs/FreshChef_API_V1.3.6.yaml").read_bytes()
-    print("PASS Swagger、60 項端點及新舊 YAML")
+    assert request(base,"/openapi-batch19.yaml")==(ROOT/"docs/FreshChef_API_V1.3.6_Batch19.yaml").read_bytes()
+    print("PASS Swagger、61 項端點及歷史 YAML")
     failure = json.loads(request(base, "/api/v1/users/me", status=401))
     if failure.get("success") is not False:
         raise RuntimeError("未授權回應不符")

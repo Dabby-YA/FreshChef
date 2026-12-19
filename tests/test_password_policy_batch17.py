@@ -39,7 +39,7 @@ def test_invalid_password(model, base, field, password):
 def test_swagger_contract():
     spec = TestClient(create_app()).get("/openapi.json").json()
     assert spec["info"]["version"] == "1.3.6"
-    assert sum(len(methods) for methods in spec["paths"].values()) == 60
+    assert sum(len(methods) for methods in spec["paths"].values()) == 61
     for model, _, field in CASES:
         prop = spec["components"]["schemas"][model.__name__]["properties"][field]
         runtime = model.model_json_schema()["properties"][field]

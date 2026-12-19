@@ -13,7 +13,7 @@ from .security import Claims, require, authorized
 from . import ai_provider, mail_provider, batch03_recipes
 
 router = APIRouter(prefix="/api/v1", include_in_schema=False)
-REVISION = "0002"
+REVISION = "0003"
 PROBE_TTL_SECONDS = 5
 
 

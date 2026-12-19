@@ -22,7 +22,7 @@ const {listQuery,formPayload}=await import(pathToFileURL(join(out,'inventory.mjs
 const {servingsPayload,memberPayload,changedFields}=await import(pathToFileURL(join(out,'household.mjs')));
 const {notificationQuery}=await import(pathToFileURL(join(out,'notifications.mjs')));
 const {recognitionForm}=await import(pathToFileURL(join(out,'recognition.mjs')));
-const {recipePayload,completionPayload,usable,recipeShoppingPayload}=await import(pathToFileURL(join(out,'recipes.mjs')));
+const {recipePayload,completionPayload,usable,recipeShoppingPayload,ratingPayload}=await import(pathToFileURL(join(out,'recipes.mjs')));
 const {weekDates}=await import(pathToFileURL(join(out,'dashboard.mjs')));
 const {api,setToken,token,onUnauthorized}=await import(pathToFileURL(join(out,'api.mjs')));
 const {escape,errorText}=await import(pathToFileURL(join(out,'common.mjs')));
@@ -69,9 +69,18 @@ const eligible=[{id:1},{id:2},{id:3}],req='123e4567-e89b-42d3-a456-426614174000'
 assert.deepEqual(completionPayload(comp,eligible,req),{request_id:req,consumptions:[{ingredient_id:2,stock_status:'remaining'},{ingredient_id:3,stock_status:'depleted'}]});
 comp.set('status-2','unused');comp.set('status-3','unused');assert.throws(()=>completionPayload(comp,eligible,req));
 console.log('PASS 未使用食材不異動與 UUID 保留');
+const stars=new FormData();assert.deepEqual(ratingPayload(stars),{rating:null});
+for(const v of ['1','2','3','4','5']){stars.set('rating',v);assert.deepEqual(ratingPayload(stars),{rating:Number(v)});}
+for(const v of ['0','6','3.5','01','true',' 1']){stars.set('rating',v);assert.throws(()=>ratingPayload(stars));}
+stars.set('rating','');assert.deepEqual(ratingPayload(stars),{rating:null});
+comp.set('status-2','remaining');comp.set('rating','5');
+assert.deepEqual(completionPayload(comp,eligible,req),{request_id:req,consumptions:[{ingredient_id:2,stock_status:'remaining'}],rating:5});
+comp.set('rating','');assert.equal('rating' in completionPayload(comp,eligible,req),false);
+console.log('PASS Batch19 1～5 星、未評價、完成請求保留星級與舊 UUID 相容');
+
 
 const {shoppingPayload,shoppingChanges}=await import(pathToFileURL(join(out,'shopping.mjs')));
-const {priceQuery,quoteMath,quotesFor,totalText,safeSource,quantity}=await import(pathToFileURL(join(out,'market_rules.mjs')));
+const {priceQuery,quoteMath,quotesFor,totalText,safeSource,quantity,combineBasket,basketQuantity,basketCompare,basketLowest,compatibleUnit,normalizedQuantity,quoteUnits}=await import(pathToFileURL(join(out,'market_rules.mjs')));
 const sh=new FormData();sh.set('name',' 雞蛋 ');sh.set('quantity','3.125');sh.set('unit',' 顆 ');
 const shopping=shoppingPayload(sh);assert.deepEqual(shopping,{name:'雞蛋',quantity:3.125,unit:'顆',checked:false});
 for(const q of ['0','-1','1.1234','1000000','1e3'])assert.throws(()=>quantity(q));
@@ -97,6 +106,69 @@ assert.equal(quotesFor([offer,{...offer,source_type:'verified',price:1},{...offe
 assert.equal(safeSource('javascript:alert(1)'),null);assert.equal(safeSource('https://u:p@example.invalid'),null);
 assert.equal(safeSource('https://example.invalid/p'),'https://example.invalid/p');
 console.log('PASS 來源分組、單位與缺貨限制及安全連結');
+const cart=[{name:'雞蛋',unit:'顆',quantity:5},{name:'雞蛋',unit:'顆',quantity:6},{name:'牛番茄',unit:'克',quantity:501}];
+const grouped=combineBasket(cart);
+assert.deepEqual(grouped,[{name:'雞蛋',unit:'顆',amount:11000n},{name:'牛番茄',unit:'克',amount:501000n}]);
+assert.equal(basketQuantity(123450n),'123.45');
+assert.equal(combineBasket([{name:'雞蛋',unit:'顆',quantity:999999},{name:'雞蛋',unit:'顆',quantity:999999}])[0].amount,1999998000n);
+assert.equal(combineBasket([...cart,{name:'雞蛋',unit:'盒',quantity:1}]).length,3);
+console.log('PASS Batch18 同名同單位合併需求與精確數量');
+const tomato={...offer,product_name:'牛番茄',unit:'克',package_quantity:500,price:65};
+const basketOffers=[offer,tomato,{...offer,price:1,availability:'out_of_stock'},{...offer,price:60,availability:'in_stock'},
+  {...offer,store:'家樂福',price:1},{...tomato,store:'家樂福',unit:'包',price:1},
+  {...offer,store:'愛買',currency:'USD',price:1},{...tomato,store:'愛買',availability:'out_of_stock'},
+  {...offer,source_type:'verified',price:1},{...tomato,source_type:'verified',store:'好市多',price:1}];
+const cards=basketCompare(cart,basketOffers);
+const group=(store,source='demo')=>cards.find(c=>c.store===store).groups.find(g=>g.source===source);
+assert.equal(cards.length,5);
+assert.equal(group('全聯').total,25000n);
+assert.equal(group('全聯').complete,true);
+assert.equal(group('全聯').unknown,true);
+assert.equal(group('全聯').rows[0].quote.packs,2n);
+assert.equal(group('家樂福').complete,false);
+assert.equal(group('家樂福').rows[1].reason,'單位不相容（不推測換算）');
+assert.equal(group('愛買').rows[0].reason,'非 TWD 報價');
+assert.equal(group('愛買').rows[1].reason,'觀測為缺貨');
+assert.equal(group('大全聯').rows[0].reason,'無同名報價');
+assert.equal(basketLowest(cards,'demo'),25000n);
+assert.equal(basketLowest(cards,'verified'),null);
+assert.equal(basketLowest(basketCompare(cart,[]),'demo'),null);
+assert.equal(basketCompare(cart,[{...offer,price:1,product_name:'雞蛋盒'}])[0].groups.length,0);
+assert.equal(basketCompare([{name:'雞蛋',unit:'顆',quantity:999999},{name:'雞蛋',unit:'顆',quantity:999999}],[offer])[0].groups[0].rows[0].quote.packs,200000n);
+console.log('PASS Batch18 賣場完整整包估價、部分估價、缺貨、單位及來源分離');
+const mixed=[{name:'牛番茄',unit:'g',quantity:520},{name:'牛番茄',unit:'kg',quantity:0.521}];
+assert.deepEqual(combineBasket(mixed),[{name:'牛番茄',unit:'克',amount:1041000n}]);
+assert.deepEqual(combineBasket([{...mixed[0]},{...mixed[1],unit:'g',quantity:521}]),combineBasket(mixed));
+for(const u of ['g','G','克','公克','kg','KG','公斤','千克'])assert.equal(compatibleUnit(u,'克'),true);
+for(const u of ['ml','mL','毫升','cc','L','l','公升','升'])assert.equal(compatibleUnit(u,'毫升'),true);
+for(const u of ['顆','份','包','斤','毫升','gallon'])assert.equal(compatibleUnit(u,'克'),false);
+assert.equal(compatibleUnit('盒','盒'),true);
+assert.equal(compatibleUnit('盒','包'),false);
+assert.deepEqual(normalizedQuantity(0.001,'kg'),{unit:'克',amount:1000n});
+assert.deepEqual(normalizedQuantity(0.001,'g'),{unit:'克',amount:1n});
+assert.deepEqual(combineBasket([{name:'水',unit:'ml',quantity:250},{name:'水',unit:'L',quantity:1.25}]),[{name:'水',unit:'毫升',amount:1500000n}]);
+assert.equal(combineBasket([...mixed,{name:'牛番茄',unit:'顆',quantity:1},{name:'牛番茄',unit:'ml',quantity:1}]).length,3);
+assert.equal(quoteMath(tomato,0.5,'kg').packs,1n);
+assert.equal(quoteMath(tomato,0.501,'kg').packs,2n);
+assert.equal(quoteMath(tomato,500.001,'g').packs,2n);
+assert.equal(quoteMath({...tomato,unit:'kg',package_quantity:0.5},500,'g').totalCents,6500n);
+assert.equal(quoteMath(tomato,1,'kg').unitPrice,130);
+assert.equal(quoteMath(tomato,500,'g').unitPrice,0.13);
+assert.throws(()=>quoteMath(tomato,1,'顆'));
+assert.throws(()=>quoteMath(tomato,1,'ml'));
+assert.equal(quotesFor([tomato],'牛番茄','g',520,'demo')[0].totalCents,13000n);
+assert.equal(quoteUnits(['克'],'公克').includes('公克'),true);
+assert.equal(quoteUnits(['克'],'顆').includes('顆'),false);
+const metricOffers=[tomato,{...tomato,store:'家樂福',price:62.4,unit:'kg',package_quantity:0.5},{...tomato,store:'愛買',price:67.6},{...tomato,store:'大全聯',price:59.8},{...tomato,store:'好市多',price:117,package_quantity:1000},{...tomato,price:1,source_type:'verified'}];
+const metricCards=basketCompare(mixed,metricOffers);
+assert.deepEqual(metricCards.map(c=>c.groups.find(g=>g.source==='demo').total),[19500n,18720n,20280n,17940n,23400n]);
+assert.equal(basketLowest(metricCards,'demo'),17940n);
+assert.equal(basketLowest(metricCards,'verified'),300n);
+assert.equal(basketCompare(mixed,[{...tomato,unit:'包'}])[0].groups[0].rows[0].quote,null);
+assert.equal(quoteMath({...tomato,unit:'L',package_quantity:0.5},501,'ml').packs,2n);
+console.log('PASS Batch18.1 公制別名、跨公制整包進位、容量與重量隔離、五賣場估價');
+
+
 
 const {nutritionQuery,nutrientText}=await import(pathToFileURL(join(out,'nutrition.mjs')));
 const {planPayload,displayWeek,planID,planShoppingPayload,difference,hasDemo}=await import(pathToFileURL(join(out,'meal_plans.mjs')));
@@ -157,6 +229,32 @@ let called=0;onUnauthorized('member',()=>called++);
 globalThis.fetch=async()=>new Response(JSON.stringify({success:false,error:{message:'expired'}}),{status:401});
 await assert.rejects(()=>api('member','/ingredients'));assert.equal(token('member'),null);assert.equal(token('admin'),'admin-token');assert.equal(called,1);
 console.log('PASS 401 僅清除對應身分');
+const {createMarket}=await import(pathToFileURL(join(out,'market.mjs')));
+const mockRoot={innerHTML:''};
+const mockNode={onclick:null,textContent:''};
+globalThis.document={getElementById:()=>mockNode};
+let requests=[];
+globalThis.fetch=async(url,opts)=>{requests.push({url,opts});return new Response(JSON.stringify({success:true,data:basketOffers}),{status:200});};
+const market=createMarket({root:mockRoot,heading:(_,sub)=>sub,go:()=>{},active:()=>true,bindForm:()=>{},toast:()=>{}});
+market.selectBasket(cart);
+await market.basket(1);
+assert.equal(requests.length,1);
+assert.equal(requests[0].url,'/api/v1/shopping/prices');
+assert.equal(requests[0].opts.headers.get('Authorization'),null);
+assert.match(mockRoot.innerHTML,/id="basket-results"/);
+assert.match(mockRoot.innerHTML,/data-store="全聯"/);
+assert.match(mockRoot.innerHTML,/完整估價 NT\$ 250.00/);
+assert.match(mockRoot.innerHTML,/部分估價 NT\$ 2.00/);
+assert.equal((mockRoot.innerHTML.match(/本來源組最低完整估價/g)||[]).length,1);
+market.reset();
+await market.basket(2);
+assert.match(mockRoot.innerHTML,/目前沒有比價選取項目/);
+assert.equal(requests.length,1);
+await market.show(3);
+assert.match(mockRoot.innerHTML,/class="card store-card"><h2>全聯/);
+assert.match(mockRoot.innerHTML,/商品詳細・整包估價/);
+console.log('PASS Batch18 合成 DOM 賣場分組、比價單次公開 GET、無會員憑證與重設');
+
 const rid='a'.repeat(32);
 globalThis.fetch=async()=>new Response(JSON.stringify({success:false,error:{message:'error'}}),{status:500,headers:{'X-Request-ID':rid}});
 await assert.rejects(()=>api('admin','/admin/system-status'),e=>e.requestId===rid&&errorText(e).includes(rid));

@@ -15,6 +15,8 @@ REQUIRED = (
     "README.md", ".env.example", ".gitignore", ".gitattributes", ".python-version", ".nvmrc",
     "pyproject.toml", "frontend/package.json", "backend/main.py",
     "database/002_recipe_classifications.sql", "docs/FreshChef_API_V1.3.6.yaml", "alembic/versions/0002_recipe_classifications.py",
+    "database/003_cooking_rating.sql", "alembic/versions/0003_cooking_rating.py", "docs/FreshChef_API_V1.3.6_Batch19.yaml",
+    "postman/FreshChef_Modern_Batch19.postman_collection.json",
     "database/001_schema.sql", "database/seed.sql", "alembic/versions/0001_baseline.py",
     "frontend/index.html", "frontend/admin.html", "docs/FreshChef_API_V1.3.5.yaml",
     "compose.yaml", "compose.test.yaml", ".github/workflows/ci.yml",

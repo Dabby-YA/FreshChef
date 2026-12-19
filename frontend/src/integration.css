@@ -84,3 +84,30 @@ footer{margin-top:24px;color:var(--muted);font-size:11px;text-align:center;paddi
 .ops-status-counts{flex-wrap:wrap;gap:14px}
 .ops-route,.ops-id{overflow-wrap:anywhere;word-break:break-word}
 .ops-id{font-size:.78rem}
+
+/* Batch 18：採買比價選擇與賣場卡片（沿用三組配色）。 */
+.comparison-toolbar{display:flex;align-items:center;flex-wrap:wrap;gap:10px;margin:12px 0;padding:12px;background:var(--bg);border:1px solid var(--line);border-radius:10px}
+.compare-item{flex:none;align-self:center}.comparison-toolbar button:disabled{opacity:.55;cursor:not-allowed}
+.store-grid{grid-template-columns:repeat(auto-fit,minmax(min(100%,280px),1fr));align-items:start}
+.store-card{min-width:0;overflow-wrap:anywhere}.store-card>h2{margin-bottom:10px}
+.store-source{border-top:1px solid var(--line);padding:12px 0 0;margin-top:12px}.store-source h3{font-size:1rem;margin:0 0 8px}
+.store-product{border-top:1px solid var(--line);padding:10px 0}.store-product h4{font-size:1rem;margin:0 0 4px}
+.basket-needs{display:flex;flex-wrap:wrap;gap:6px}.basket-summary{display:flex;flex-direction:column;gap:4px}
+.basket-summary strong{font-size:1.2rem}.basket-summary span{color:var(--muted);font-size:.9rem}
+.basket-lowest{border:1px solid var(--line);border-left:4px solid var(--primary);border-radius:6px;padding:7px 9px;background:var(--bg);font-weight:600}
+.basket-missing{font-style:italic}.basket-line p{margin:4px 0}
+@media(max-width:550px){.comparison-toolbar{align-items:stretch}.comparison-toolbar button{flex:1 1 auto}.store-grid{grid-template-columns:minmax(0,1fr)}}
+
+/* Batch 19：原生單選星級，支援鍵盤、觸控與三組主題；未評價不等於 0 星。 */
+.rating-picker{border:1px solid var(--line);border-radius:8px;padding:9px 12px;min-width:0;margin:8px 0}
+.rating-picker legend{font-weight:600}
+.rating-options{display:flex;align-items:center;gap:3px;flex-wrap:wrap}
+.rating-star{position:relative;display:inline-grid;place-items:center;min-width:36px;min-height:44px;cursor:pointer;color:var(--muted)}
+.rating-star input{position:absolute;opacity:0;width:1px!important;height:1px;min-width:0!important;pointer-events:none}
+.rating-star span{font-size:29px;line-height:1;color:inherit;user-select:none}
+.rating-star:has(input:checked),.rating-star:has(~ .rating-star input:checked){color:#B68627}
+.rating-star:focus-within{outline:2px solid var(--action);outline-offset:2px;border-radius:5px}
+.rating-none{display:flex!important;align-items:center;gap:5px;font-size:.9rem;min-height:44px;cursor:pointer}
+.rating-none input{width:auto!important}
+.rating-form{margin:8px 0 12px}
+.rating-saved{font-weight:650}

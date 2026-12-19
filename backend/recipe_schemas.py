@@ -37,7 +37,13 @@ class Consumption(StrictBody):
     ingredient_id: ID
     stock_status: Stock
 
+Rating=Annotated[int,Field(strict=True,ge=1,le=5)]
+
+class CookingRating(StrictBody):
+    rating: Rating|None
+
 class CompleteRecipe(StrictBody):
+    rating: Rating|None=None
     consumptions: Annotated[list[Consumption],Field(min_length=1,max_length=1000)]
     request_id: str
     @field_validator("request_id")

@@ -226,6 +226,7 @@ class CookingHistory(Base):
     request_id: Mapped[str]=mapped_column(CHAR(36))
     request_hash: Mapped[str]=mapped_column(CHAR(64))
     result_json: Mapped[dict]=mapped_column(JSONB)
+    rating: Mapped[int|None]=mapped_column(SmallInteger)
     created_at: Mapped[datetime]=mapped_column(DateTime(timezone=True),server_default=func.now())
 
 class OCRRecord(Base):

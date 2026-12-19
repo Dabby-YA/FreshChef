@@ -77,5 +77,8 @@ def rank_recipes(recipes,data,foods,today):
 
 def completion_hash(data:CompleteRecipe,ident:int):
     changes={r.ingredient_id:r.stock_status for r in data.consumptions}
-    digest=hashlib.sha256(json.dumps({"recipe_id":ident,"consumptions":sorted(changes.items())},separators=(",",":")).encode()).hexdigest()
+    payload={"recipe_id":ident,"consumptions":sorted(changes.items())}
+    # 不評價時保留舊版雜湊，已送出而未收到回應的舊 UUID 仍能安全重送。
+    if data.rating is not None: payload["rating"]=data.rating
+    digest=hashlib.sha256(json.dumps(payload,separators=(",",":")).encode()).hexdigest()
     return changes,digest

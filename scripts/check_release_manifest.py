@@ -20,7 +20,8 @@ NAME="RELEASE_MANIFEST.sha256"
 ARCHIVE_ROOT="FreshChef_AI_V1.3.6_Modern/"
 MAX_MANIFEST=2*1024*1024
 REQUIRED={"README.md", "backend/main.py", "docs/FreshChef_API_V1.3.5.yaml",
-          "database/001_schema.sql", "database/002_recipe_classifications.sql", "docs/FreshChef_API_V1.3.6.yaml", "database/seed.sql", "alembic/versions/0001_baseline.py",
+          "database/001_schema.sql", "database/002_recipe_classifications.sql", "database/003_cooking_rating.sql",
+          "alembic/versions/0003_cooking_rating.py", "docs/FreshChef_API_V1.3.6_Batch19.yaml", "docs/FreshChef_API_V1.3.6.yaml", "database/seed.sql", "alembic/versions/0001_baseline.py",
           "uv.lock", "frontend/package-lock.json", "compose.demo.yaml", "docs/BATCH15_RELEASE.md"}
 
 
