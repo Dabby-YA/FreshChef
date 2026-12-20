@@ -10,10 +10,14 @@
 !database/
 !database/001_schema.sql
 !database/002_recipe_classifications.sql
+!database/003_cooking_rating.sql
 !database/seed.sql
 !docs/
 !docs/FreshChef_API_V1.3.5.yaml
 !docs/FreshChef_API_V1.3.6.yaml
+!docs/FreshChef_API_V1.3.6_Batch19.yaml
+!docs/FreshChef_API_V1.3.6_Batch20.yaml
+!docs/FreshChef_API_V1.3.6_Batch21.yaml
 !scripts/
 !scripts/*.py
 !deploy/

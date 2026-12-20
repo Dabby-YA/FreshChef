@@ -6,6 +6,7 @@ from .auth import ok, message, utc
 from .security import Claims, authorized, require, invalid, fail, now
 from .models import Ingredient, IngredientCategory, FoodCategory, FoodCatalog, FoodCatalogCategory
 from .inventory_rules import expiry_status,today_tw
+from .expiry_estimates import estimate_expiry
 from .inventory_schemas import IngredientCreate, IngredientPatch, Consume, Estimate, Status
 
 router=APIRouter(prefix="/api/v1")
@@ -150,8 +151,7 @@ def catalog(claims:Member,keyword:str="",category_id:QueryID=None):
 @router.post("/ingredients/estimate-expiry",operation_id="post_ingredients_estimate_expiry")
 def estimate(data:Estimate,claims:Member):
     with authorized(claims):
-        # 沒有核准保存期限規則，不造出可能誤導使用者的日期。
-        return ok({"estimated_date":None,"basis":"尚無可核驗的保存期限規則，請依產品標示或人工確認","warning":"僅供參考，不代表食用安全"})
+        return ok(estimate_expiry(data.name, data.storage, data.purchase_date, data.opened_date, today=today_tw()))
 
 @router.get("/ingredients/{id}",operation_id="get_ingredients_id")
 def detail(id:Ident,claims:Member):

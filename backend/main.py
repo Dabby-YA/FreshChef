@@ -28,14 +28,15 @@ ROOT=Path(__file__).resolve().parents[1]
 CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.5.yaml"
 BATCH17_CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.6.yaml"
 BATCH19_CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.6_Batch19.yaml"
-CURRENT_CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.6_Batch20.yaml"
+BATCH20_CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.6_Batch20.yaml"
+CURRENT_CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.6_Batch21.yaml"
 
 def failure(status,code,message):
     return JSONResponse({"success":False,"error":{"code":code,"message":message}},status_code=status)
 
 def create_app():
-    app=FastAPI(title="FreshChef AI｜Modern V1.3.6 Batch 20",version="1.3.6",
-                description="61 項 API；會員料理偏好排序，保留原操作與資料庫版本。")
+    app=FastAPI(title="FreshChef AI｜Modern V1.3.6 Batch 21",version="1.3.6",
+                description="61 項 API；食材提醒日估算與來源管理，保留原操作與資料庫版本。")
     app.add_middleware(ResponseSafetyMiddleware)
     app.state.monitor=Monitor()
     app.state.database_probe=DatabaseProbe()
@@ -91,6 +92,10 @@ def create_app():
         return FileResponse(BATCH19_CONTRACT,media_type="application/yaml")
 
     @app.get("/openapi-batch20.yaml",include_in_schema=False)
+    def batch20_contract():
+        return FileResponse(BATCH20_CONTRACT,media_type="application/yaml")
+
+    @app.get("/openapi-batch21.yaml",include_in_schema=False)
     def current_contract():
         return FileResponse(CURRENT_CONTRACT,media_type="application/yaml")
 
@@ -106,7 +111,7 @@ def create_app():
                      if path.startswith("/api/v1/") for method in methods}
         spec["paths"]={p:{m:op for m,op in methods.items() if (p,m) in implemented}
                        for p,methods in spec["paths"].items() if any((p,m) in implemented for m in methods)}
-        spec["info"]["description"]="Modern V1.3.6 Batch 20：保留 61 項操作，新增兩處選填偏好開關；本版 YAML：/openapi-batch20.yaml，歷史 YAML 保留。"
+        spec["info"]["description"]="Modern V1.3.6 Batch 21：保留 61 項操作；效期估算為備忘提醒，附來源與條件。本版 YAML：/openapi-batch21.yaml，歷史 YAML 保留。"
         spec["servers"]=[{"url":"/api/v1"}]
         app.openapi_schema=spec
         return spec

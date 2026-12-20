@@ -2,7 +2,7 @@
 import {api,ApiError} from './api';
 import {el,escape as E,errorBlock,errorText,value,type ViewContext} from './common';
 import {quantity} from './market_rules';
-import type {Ingredient} from './inventory';
+import {expiryCaption,type Ingredient} from './inventory';
 import type {FamilyMember,FamilySettings} from './household';
 export interface RecipeIngredient {ingredient_id:number|null;name:string;quantity:number;unit:string;available:boolean}
 export interface Recipe {cuisine_codes?:string[];method_codes?:string[];id:number;title:string;image_url:string|null;servings:number;minutes?:number;difficulty:'easy'|'medium'|'hard';ingredients:RecipeIngredient[];steps:string[];required_kitchenware?:string[];warnings?:string[]}
@@ -111,7 +111,7 @@ export function createRecipes({root,heading,go,toast,active,bindForm}:ViewContex
         '<label>推薦筆數<input name="count" type="number" min="1" max="5" required value="3"></label>'+
         '<label>料理難度<select name="difficulty">'+Object.entries(difficulty).map(([k,l])=>'<option value="'+k+'" '+(k==='all'?'selected':'')+'>'+l+'</option>').join('')+'</select></label></div>'+
         '<div class="grid">'+filterGroup('cuisine_codes','料理風格／菜系',cuisines)+filterGroup('method_codes','烹調方式',methods)+'</div>'+
-        '<div class="grid"><fieldset><legend>有效食材（只列效期已確認且未過期）</legend><div class="recipe-choices">'+(foods.map(x=>check('ingredient_ids',x.id,x.name+'（'+x.expiry_date+'）')).join('')||'無符合食材')+'</div>'+link(4,'管理食材')+'</fieldset>'+
+        '<div class="grid"><fieldset><legend>候選食材（有登記日期且未逾日期）</legend><div class="recipe-choices">'+(foods.map(x=>check('ingredient_ids',x.id,x.name+'（'+expiryCaption(x)+'）')).join('')||'無符合食材')+ '</div><p class="muted">估算提醒日不代表食用安全，請人工確認保存條件與食材狀況。</p>'+link(4,'管理食材')+'</fieldset>' +
         '<fieldset><legend>已擁有的廚具</legend><div class="recipe-choices">'+(tools.map(x=>check('kitchenware_ids',x.id,x.name)).join('')||'無已擁有廚具')+'</div>'+link(7,'管理廚具')+'</fieldset>'+
         '<fieldset><legend>用餐成員（未選時套用全部）</legend><div class="recipe-choices">'+(members.map(x=>check('member_ids',x.id,x.name)).join('')||'尚無家庭成員')+'</div>'+link(19,'家庭限制設定')+'</fieldset></div>'+
         '<label class="check-row"><input type="checkbox" name="exclude_dislikes" checked>排除忌口與不喜歡食材（選定成員的過敏原始終排除）</label>'+
@@ -182,7 +182,7 @@ export function createRecipes({root,heading,go,toast,active,bindForm}:ViewContex
       const names=new Set(r.ingredients.map(x=>normalized(x.name)));
       const eligible=all.filter(x=>usable(x)&&names.has(normalized(x.name)));
       root.innerHTML=heading(11,r.title)+'<div class="card"><p>請只選實際使用的食材。未使用不異動；有剩餘或已用完由你確認，已用完不可恢復。</p>'+warn(r)+
-        (eligible.length?'<form id="complete-form" class="form">'+eligible.map(x=>'<label>'+E(x.name)+'（效期 '+E(x.expiry_date)+'，批次 #'+E(x.id)+'）<select name="status-'+x.id+'"><option value="unused">未使用</option><option value="remaining">有剩餘</option><option value="depleted">已用完</option></select></label>').join('')+ratingPicker()+errorBlock+'<button class="primary" type="submit">確認完成料理</button></form>':'<p>沒有可確認的有效庫存食材，請先登記食材。原契約至少需一筆使用確認。</p>')+
+        (eligible.length?'<form id="complete-form" class="form">'+eligible.map(x=>'<label>'+E(x.name)+'（'+E(expiryCaption(x))+'，批次 #'+E(x.id)+'）<select name="status-'+x.id+'"><option value="unused">未使用</option><option value="remaining">有剩餘</option><option value="depleted">已用完</option></select></label>').join('')+ratingPicker()+errorBlock+'<button class="primary" type="submit">確認完成料理</button></form>':'<p>沒有可確認的有效庫存食材，請先登記食材。原契約至少需一筆使用確認。</p>')+
         '<div class="bar">'+link('10/'+id,'回料理詳細')+link(4,'回冰箱')+'</div></div>';
       if(eligible.length)bindForm('complete-form',async(f,alive)=>{
         const body=completionPayload(f,eligible,crypto.randomUUID());

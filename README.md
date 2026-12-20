@@ -1,3 +1,15 @@
+# FreshChef AI V1.3.6 Modern｜Batch 21
+
+**Batch 21：食材保存提醒日推算與來源管理。** 原 API-020 增加九種 W1 食材的來源及條件連結，無可靠規則則維持未知；估算只作備忘、產品標示優先，須人工確認並另行儲存。庫存新增來源篩選。保留 Batch20 Hotfix3、61 支 API、33 張業務表、Alembic 0003 及 LLM Batch03；無新增資料表、無模型訓練、無雲端部署。
+
+- [Batch21 規則、來源與 Windows 升級驗收](docs/BATCH21_EXPIRY.md)
+- [Batch21 API 契約（61 API）](docs/FreshChef_API_V1.3.6_Batch21.yaml)
+- [Batch21 Postman collection](postman/FreshChef_Modern_Batch21.postman_collection.json)
+
+下方為歷史紀錄，最新契約以 Batch21 為準。
+
+---
+
 # FreshChef AI V1.3.6 Modern｜Batch 20
 
 **Batch 20：料理偏好記憶與個人化推薦。** 智慧推薦與七餐規劃新增可關閉的偏好排序，從本人最近最多 100 筆已評價完成紀錄計算；不新增資料表或訓練模型。安全條件、預算與多樣性維持優先。保留 Batch17～19、61 支 API、33 張業務表及 Alembic 0003。

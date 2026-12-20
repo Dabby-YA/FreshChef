@@ -73,6 +73,16 @@ def test_inventory_workflow(monkeypatch):
         call("PATCH",f"/admin/tools/{tid}",data={"active":True},token=a)
         assert any(x["id"]==tid for x in call("GET","/kitchenware?owned=true",token=u))
         assert call("POST","/ingredients/estimate-expiry",data={"name":"蛋","storage":"refrigerated","purchase_date":today_tw().isoformat()},token=u)["estimated_date"] is None
+        before=call("GET","/ingredients?include_depleted=true",token=u)
+        estimate=call("POST","/ingredients/estimate-expiry",data={"name":"雞胸肉","storage":"refrigerated","purchase_date":today_tw().isoformat()},token=u)
+        assert estimate["estimated_date"]==today_tw().isoformat() and estimate["source_url"].startswith("https://")
+        assert before==call("GET","/ingredients?include_depleted=true",token=u)
+        reminder=call("POST","/ingredients",201,{"name":"雞胸肉","storage":"refrigerated","purchase_date":today_tw().isoformat(),"expiry_date":estimate["estimated_date"],"expiry_source":"estimated"},u)
+        assert reminder["expiry_source"]=="estimated" and reminder["status"]=="expiring"
+        assert call("GET",f"/ingredients/{reminder['id']}",token=u)["expiry_source"]=="estimated"
+        call("GET",f"/ingredients/{reminder['id']}",404,token=v)
+        assert [x["id"] for x in call("GET","/ingredients/expiring?days=1",token=u)]==[reminder["id"]]
+        call("DELETE",f"/ingredients/{reminder['id']}",token=u)
         call("DELETE",f"/ingredients/{iid}",token=u)
         call("GET",f"/ingredients/{iid}",404,token=u)
         with transaction() as s:

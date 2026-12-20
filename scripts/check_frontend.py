@@ -18,7 +18,7 @@ for(const n of ['api','common','inventory','dashboard','household','notification
     .replace(/from ['"](\.\/[\w-]+)['"]/g,"from '$1.mjs'");
   writeFileSync(join(out,n+'.mjs'),plain);
 }
-const {listQuery,formPayload}=await import(pathToFileURL(join(out,'inventory.mjs')));
+const {listQuery,formPayload,expiryCaption,canApplyEstimate,matchesExpirySource}=await import(pathToFileURL(join(out,'inventory.mjs')));
 const {servingsPayload,memberPayload,changedFields}=await import(pathToFileURL(join(out,'household.mjs')));
 const {notificationQuery}=await import(pathToFileURL(join(out,'notifications.mjs')));
 const {recognitionForm}=await import(pathToFileURL(join(out,'recognition.mjs')));
@@ -33,6 +33,16 @@ console.log('PASS 週一至週日日期');
 const q=new URL('https://example.invalid'+listQuery({days:'1',sort_by:'status',order:'asc',include_depleted:false,keyword:'蛋 & 菜',category_id:'1',storage:'frozen',status:'depleted'})).searchParams;
 assert.equal(q.get('include_depleted'),'true');assert.equal(q.get('keyword'),'蛋 & 菜');
 console.log('PASS 庫存查詢條件');
+assert.equal(canApplyEstimate('2026-12-13','label'),false);
+assert.equal(canApplyEstimate('2026-12-13','unknown'),false);
+assert.equal(canApplyEstimate('2026-12-13','estimated'),true);
+assert.equal(canApplyEstimate('','unknown'),true);
+assert.equal(expiryCaption({expiry_date:'2026-12-13',expiry_source:'estimated'}),'估算提醒日：2026-12-13');
+assert.equal(expiryCaption({expiry_date:null,expiry_source:'unknown'}),'效期未知');
+assert.equal(matchesExpirySource({},'unknown'),true);
+assert.equal(matchesExpirySource({expiry_source:'estimated'},'label'),false);
+assert.equal(matchesExpirySource({expiry_source:'estimated'},''),true);
+console.log('PASS Batch21 提醒日來源、篩選及禁止覆蓋標示日期');
 const f=new FormData();f.set('name','蛋');f.set('storage','frozen');f.set('expiry_source','label');f.set('expiry_date','2026-12-13');f.append('category_ids','2');f.append('category_ids','1');
 const original={name:'蛋',storage:'refrigerated',category_ids:[1,2],catalog_id:null,expiry_date:'2026-12-13',expiry_source:'label',notes:''};
 assert.deepEqual(formPayload(f,original,null),{storage:'frozen'});
