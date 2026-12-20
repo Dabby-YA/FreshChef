@@ -62,6 +62,9 @@ def main():
     assert operations(new_spec)==routes
     batch21_spec=yaml.safe_load(source("docs/FreshChef_API_V1.3.6_Batch21.yaml"))
     assert operations(batch21_spec)==routes
+    batch22_spec=yaml.safe_load(source("docs/FreshChef_API_V1.3.6_Batch22.yaml"))
+    assert operations(batch22_spec)==routes
+    assert batch22_spec["components"]["schemas"]["Recognition"]["properties"]["items"]["items"]["properties"]["confidence"]["nullable"] is True
     estimate=batch21_spec["components"]["schemas"]["ExpiryResult"]
     assert {"source_url","rule_version","reference_date","days"}<=estimate["properties"].keys()
     assert set(estimate["required"])=={"estimated_date","warning"}
@@ -95,6 +98,8 @@ def main():
     assert {v["name"] for g in batch20["item"] for v in g["item"]}==expected|{"API-061 PUT /recipes/history/{cooking_id}/rating"}
     batch21=json.loads(source("postman/FreshChef_Modern_Batch21.postman_collection.json"))
     assert {v["name"] for g in batch21["item"] for v in g["item"]}=={v["name"] for g in batch20["item"] for v in g["item"]}
+    batch22=json.loads(source("postman/FreshChef_Modern_Batch22.postman_collection.json"))
+    assert {v["name"] for g in batch22["item"] for v in g["item"]}=={v["name"] for g in batch21["item"] for v in g["item"]}
     print("PASS 61 項 Postman 請求與原 60 項對應（靜態）")
     print("5/5 PASS；PostgreSQL、ORM、Vite 實際執行另行驗證。")
 

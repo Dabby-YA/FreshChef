@@ -24,6 +24,13 @@ def model_config(vision=False):
     model=os.getenv('AI_VISION_MODEL' if vision else 'AI_TEXT_MODEL','').strip()
     base=os.getenv('AI_BASE_URL','').strip().rstrip('/')
     key=os.getenv('AI_API_KEY','').strip()
+    # Separate vision server is opt-in. Never send the shared text key to a
+    # distinct vision endpoint; an explicitly selected endpoint uses its own key.
+    if vision and os.getenv('AI_VISION_BASE_URL','').strip():
+        base=os.getenv('AI_VISION_BASE_URL','').strip().rstrip('/')
+        key=os.getenv('AI_VISION_API_KEY','').strip()
+    elif vision and os.getenv('AI_VISION_API_KEY','').strip():
+        key=os.getenv('AI_VISION_API_KEY','').strip()
     if os.getenv('AI_ENABLED')!='1' or not model or len(model)>100 or not base:
         unavailable()
     if any(c.isspace() for c in base) or any(c in base for c in ('\\','\x00')) or any(ord(c)<32 or ord(c)>126 for c in key):

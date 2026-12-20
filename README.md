@@ -1,3 +1,15 @@
+# FreshChef AI V1.3.6 Modern｜Batch 22
+
+**Batch 22：VLM 影像辨識與辨識結果修正。** 支援相片／相機上傳、逐項候選修正、略過及明確確認後登記；模型沒有信心度不造數值、效期人工確認；保留 Batch21 提醒日及 LLM Batch03。VLM 可獨立設定相容端點，不含模型或金鑰。61 API、33 張業務表及 Alembic 0003 不變。
+
+- [Batch22 影像流程、真實 VLM 設定及 Windows 驗收](docs/BATCH22_VLM.md)
+- [Batch22 API 契約](docs/FreshChef_API_V1.3.6_Batch22.yaml)
+- [Batch22 Postman collection](postman/FreshChef_Modern_Batch22.postman_collection.json)
+
+本批仍須 Windows、真實 VLM 及 GitHub CI 驗收；下方為歷史版本。
+
+---
+
 # FreshChef AI V1.3.6 Modern｜Batch 21
 
 **Batch 21：食材保存提醒日推算與來源管理。** 原 API-020 增加九種 W1 食材的來源及條件連結，無可靠規則則維持未知；估算只作備忘、產品標示優先，須人工確認並另行儲存。庫存新增來源篩選。保留 Batch20 Hotfix3、61 支 API、33 張業務表、Alembic 0003 及 LLM Batch03；無新增資料表、無模型訓練、無雲端部署。

@@ -1,4 +1,5 @@
 /** 原 V1.3.5 庫存畫面及操作邏輯；資料全部由 FastAPI 取得。 */
+import type {RecognitionDraft} from './recognition';
 import {api as request} from './api';
 import {el,escape as E,errorBlock,errorText,value,type ViewContext} from './common';
 export type Storage='refrigerated'|'frozen'|'room_temperature';
@@ -47,8 +48,8 @@ export function formPayload(form:FormData,original:Ingredient|null,catalogId:num
   return Object.fromEntries(Object.entries(data).filter(([k,v])=>JSON.stringify(v)!==JSON.stringify(old[k])));
 }
 export function createInventory({root,heading,go,toast,active,bindForm}:ViewContext){
-  let filters=defaults(),draftName="";
-  const reset=()=>{filters=defaults();draftName="";};
+  let filters=defaults(),recognitionDraft:RecognitionDraft|null=null;
+  const reset=()=>{filters=defaults();recognitionDraft=null;};
   const fail=(current:number,e:unknown)=>{if(active(current)){root.innerHTML='<div class="card">'+errorBlock+'<p>'+link(4,'返回我的冰箱')+'</p></div>';root.querySelector<HTMLElement>('[data-error]')!.textContent=errorText(e);}};
   const categoriesFor=()=>api<Category[]>('/ingredients/categories');
   const catNames=(ids:number[]|undefined,cats:Category[])=>(ids||[]).map(id=>cats.find(c=>c.id===id)?.name||'分類 #'+id).join('、')||'未分類';
@@ -80,13 +81,14 @@ export function createInventory({root,heading,go,toast,active,bindForm}:ViewCont
       el('reset-filter').onclick=()=>{reset();go(expiring?'4/expiring':4);};
     }catch(e){fail(current,e);}
   }
-  async function editor(current:number,id?:string){
+  async function editor(current:number,id?:string,fromRecognition=false){
+    const draft=fromRecognition?recognitionDraft:null;recognitionDraft=null;
+    if(fromRecognition&&!draft){go('5/recognize');return;}
     root.innerHTML=heading(5,id?'修改食材':'新增食材')+'<p>讀取中…</p>';
     try{
       const [cats,original]=await Promise.all([categoriesFor(),id?api<Ingredient>('/ingredients/'+id):Promise.resolve(null)]);
       if(!active(current))return;
-      const x:Partial<Ingredient>=original||{name:draftName,storage:'refrigerated',category_ids:[],expiry_source:'unknown',notes:''};
-      if(!original)draftName='';
+      const x:Partial<Ingredient>=original||{name:draft?.name||'',storage:draft?null:'refrigerated',category_ids:[],expiry_date:draft?.expiry_date??null,expiry_source:draft?.expiry_date?'label':'unknown',notes:''};
       let catalogId=x.catalog_id??null;
       const missing=(x.category_ids||[]).filter(cid=>!cats.some(c=>c.id===cid)).map(cid=>({id:cid,name:'原分類 #'+cid+'（已停用）',active:false}));
       const categoryChecks=[...cats,...missing].map(c=>'<label class="check-row"><input type="checkbox" name="category_ids" value="'+E(c.id)+'" '+((x.category_ids||[]).includes(c.id)?'checked':'')+'>'+E(c.name)+'</label>').join('');
@@ -94,14 +96,19 @@ export function createInventory({root,heading,go,toast,active,bindForm}:ViewCont
       '<div class="card"><form id="ingredient-form" class="form inventory-form">'+input('食材名稱','name','text',x.name,'required maxlength="80"')+(id?'':link('5/recognize','圖片辨識候選','action'))+
       '<div class="bar"><button id="catalog-search" type="button">搜尋食材字典</button><button id="catalog-clear" type="button">取消品種連結</button></div><p id="catalog-current" class="muted"></p><div id="catalog-results" aria-live="polite"></div>'+
       '<fieldset><legend>食材分類（可複選）</legend><div class="category-grid">'+(categoryChecks||'目前沒有啟用分類')+'</div></fieldset>'+
-      select('保存方式','storage',{...(x.storage==null?{unknown:'保存方式未知（舊資料）'}:{}),refrigerated:'冷藏',frozen:'冷凍',room_temperature:'常溫'},x.storage||'unknown')+
+      select('保存方式','storage',{...(draft?{unknown:'請選擇保存方式'}:x.storage==null?{unknown:'保存方式未知（舊資料）'}:{}),refrigerated:'冷藏',frozen:'冷凍',room_temperature:'常溫'},x.storage||'unknown')+
       '<div class="filter-grid">'+input('購買日','purchase_date','date',x.purchase_date,'min="1000-01-01" max="9999-12-31"')+input('效期／提醒日','expiry_date','date',x.expiry_date,'min="1000-01-01" max="9999-12-31"')+input('開封日','opened_date','date',x.opened_date,'min="1000-01-01" max="9999-12-31"')+'</div>'+
       select('效期來源','expiry_source',sources,x.expiry_source||'unknown')+'<p class="muted">產品標示優先。估算只供備忘，請確認適用條件；不代表可食用。</p><button type="button" id="estimate">查詢效期估算</button><div id="estimate-result" class="notice" aria-live="polite"></div><button type="button" id="apply-estimate" hidden>確認條件並採用提醒日</button>'+
-      '<label>備註<textarea name="notes" rows="3">'+E(x.notes)+'</textarea></label>'+errorBlock+'<div class="bar"><button type="submit" class="primary">儲存食材</button>'+link(id?'6/'+id:4,'取消')+'</div></form></div>';
+      '<label>備註<textarea name="notes" rows="3">'+E(x.notes)+'</textarea></label>'+errorBlock+'<div class="bar"><button type="submit" class="primary">儲存食材</button>'+(draft?link('5/recognize','取消／返回辨識結果'):link(id?'6/'+id:4,'取消'))+'</div></form></div>';
       const form=el<HTMLFormElement>('ingredient-form');
       const ctrl=(name:string)=>form.elements.namedItem(name) as HTMLInputElement|HTMLSelectElement;
       const renderCatalog=()=>{el('catalog-current').textContent=catalogId==null?'目前未連結品種，可手動輸入。':'已連結品種 ID：'+catalogId;};renderCatalog();
-      ctrl('name').addEventListener('input',()=>{catalogId=null;renderCatalog();el('catalog-results').replaceChildren();});
+      function clearDraftLabel(){
+        if(draft&&ctrl('expiry_source').value==='label'&&ctrl('expiry_date').value===draft.expiry_date){
+          ctrl('expiry_date').value='';ctrl('expiry_source').value='unknown';
+        }
+      }
+      ctrl('name').addEventListener('input',()=>{catalogId=null;renderCatalog();el('catalog-results').replaceChildren();clearDraftLabel();});
       el('catalog-clear').onclick=()=>{catalogId=null;renderCatalog();};
       actions(current,'catalog-search',async alive=>{
         const keyword=ctrl('name').value.trim(),found=await api<Catalog[]>('/ingredients/catalog?'+new URLSearchParams({keyword}));
@@ -110,7 +117,7 @@ export function createInventory({root,heading,go,toast,active,bindForm}:ViewCont
         if(!found.length){region.textContent='字典沒有符合品種，可繼續手動登記。';return;}
         found.forEach(c=>{
           const b=document.createElement('button');b.type='button';b.textContent=c.name;b.onclick=()=>{
-            catalogId=c.id;ctrl('name').value=c.name;
+            if(ctrl('name').value!==c.name)clearDraftLabel();catalogId=c.id;ctrl('name').value=c.name;
             const ids=new Set((c.category_ids||[]).map(String));
             for(const checkbox of form.querySelectorAll<HTMLInputElement>('[name=category_ids]'))if(ids.has(checkbox.value)&&!missing.some(m=>String(m.id)===checkbox.value))checkbox.checked=true;
             region.replaceChildren();renderCatalog();changedInputs();
@@ -161,8 +168,12 @@ export function createInventory({root,heading,go,toast,active,bindForm}:ViewCont
       bindForm('ingredient-form',async(f,alive)=>{
         const data=formPayload(f,original,catalogId);
         if(original&&!Object.keys(data).length){if(alive())toast('沒有需要更新的欄位');return;}
-        const result=await api<Ingredient>(id?'/ingredients/'+id:'/ingredients',{method:id?'PATCH':'POST',data});
-        if(alive()){toast('食材已儲存');go('6/'+result.id);}
+        draft?.onSaving();
+        try {
+          const result=await api<Ingredient>(id?'/ingredients/'+id:'/ingredients',{method:id?'PATCH':'POST',data});
+          draft?.onSaved(result.id,result.name);
+          if(alive()){toast('食材已儲存');go(draft?'5/recognize':'6/'+result.id);}
+        }catch(e){draft?.onFailed();throw e;}
       });
     }catch(e){fail(current,e);}
   }
@@ -184,5 +195,5 @@ export function createInventory({root,heading,go,toast,active,bindForm}:ViewCont
       });
     }catch(e){fail(current,e);}
   }
-  return {list,editor,detail,reset,prefill:(name:string)=>{draftName=name;},search:(q:string)=>{filters={...defaults(),keyword:q.trim()};}};
+  return {list,editor,detail,reset,prefill:(draft:RecognitionDraft)=>{recognitionDraft=draft;},search:(q:string)=>{filters={...defaults(),keyword:q.trim()};}};
 }

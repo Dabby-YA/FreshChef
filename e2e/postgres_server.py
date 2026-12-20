@@ -77,7 +77,7 @@ def serve_postgres(dist, username, password, tag):
         nutrition.SOURCE=NUTRITION_SOURCE
         def model_stub(system,context,image=None):
             if image is not None:
-                return {"items":[{"name":"雞蛋","confidence":0.5,"alternatives":["鴨蛋"],"expiry_date":None}]},"e2e-test-double"
+                return {"items":[{"name":"雞蛋","confidence":None,"alternatives":["鴨蛋"],"expiry_date":"2026-12-30"},{"name":"高麗菜","confidence":0.7,"alternatives":[],"expiry_date":None}]},"e2e-test-double"
             assert context["kitchenware"]
             assert context["cuisine_codes"]==["japanese","taiwanese"] and context["method_codes"]==["stir_fry"]
             assert "member_ids" not in context and "ingredient_ids" not in context

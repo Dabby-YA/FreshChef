@@ -126,7 +126,7 @@ class FixtureState:
                     return ok(row, 201)
                 return ok([r for r in items.values() if r["stock_status"] == "remaining" or query.get("include_depleted") == ["true"]])
             if path == "/ingredients/recognize":
-                return ok({"items": [{"name": "雞蛋", "confidence": 0.5, "alternatives": ["鴨蛋"], "expiry_date": None}]})
+                return ok({"items": [{"name": "雞蛋", "confidence": None, "alternatives": ["鴨蛋"], "expiry_date": "2026-12-30"}, {"name": "高麗菜", "confidence": 0.7, "alternatives": [], "expiry_date": None}]})
             if path.startswith("/ingredients/") and path.split("/")[-1].isdigit():
                 ident = int(path.split("/")[-1])
                 if ident not in items:

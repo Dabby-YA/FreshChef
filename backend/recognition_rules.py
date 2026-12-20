@@ -36,18 +36,18 @@ def name_ok(x):
     if not isinstance(x,str) or not 1<=len(x.strip())<=80 or "\x00" in x: raise ValueError("候選名稱錯誤")
     x.encode("utf-8");return x.strip()
 
-def validate_result(result):
+def validate_result(result, *, mode="food"):
     if not isinstance(result,dict) or set(result)!={"items"} or not isinstance(result["items"],list) or len(result["items"])>100:
         raise ValueError("候選格式")
     rows=[]
     for item in result["items"]:
-        if not isinstance(item,dict) or set(item)-{"name","confidence","alternatives","expiry_date"} or not {"name","confidence","alternatives"}<=item.keys():
+        if not isinstance(item,dict) or set(item)-{"name","confidence","alternatives","expiry_date"} or "name" not in item:
             raise ValueError("候選欄位")
-        name=name_ok(item["name"]);c=item["confidence"];a=item["alternatives"]
-        if type(c) not in (int,float) or not 0<=c<=1 or not math.isfinite(c) or not isinstance(a,list) or len(a)>3:
+        name=name_ok(item["name"]);c=item.get("confidence");a=item.get("alternatives",[])
+        if (c is not None and (type(c) not in (int,float) or not 0<=c<=1 or not math.isfinite(c))) or not isinstance(a,list) or len(a)>3:
             raise ValueError("候選信心度或替代項目")
         alternatives=list(dict.fromkeys(name_ok(x) for x in a))
-        expiry=item.get("expiry_date")
+        expiry=item.get("expiry_date") if mode=="food" else None
         if expiry is not None:
             try:
                 d=date.fromisoformat(expiry) if isinstance(expiry,str) else None

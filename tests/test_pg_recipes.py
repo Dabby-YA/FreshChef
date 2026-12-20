@@ -56,13 +56,15 @@ def test_recipe_workflow(monkeypatch):
             seen.append(context)
             if image is not None:
                 assert image[0]=="image/jpeg"
-                return {"items":[{"name":"雞蛋","confidence":0.5,"alternatives":["鴨蛋"],"expiry_date":None}]},"test-double"
+                return {"items":[{"name":"雞蛋","alternatives":["鴨蛋"],"expiry_date":"2026-12-30"},{"name":"高麗菜"}]},"test-double"
             assert "TEST_PRIVATE_NAME" not in str(context) and "TEST_PRIVATE_NOTE" not in str(context)
             assert "member_ids" not in context and "ingredient_ids" not in context
             return {"recipes":[bad,wrong_tool,wrong_difficulty,base]},"test-double"
         monkeypatch.setattr("backend.ai_provider.generate",mock_generate)
         before=call("GET","/ingredients",token=u)
-        assert call("POST","/ingredients/recognize?mode=receipt",token=u,files={"file":("test.png",raw,"image/png")})["items"][0]["alternatives"]==["鴨蛋"]
+        recognized=call("POST","/ingredients/recognize?mode=receipt",token=u,files={"file":("test.png",raw,"image/png")})["items"]
+        assert recognized[0]=={"name":"雞蛋","confidence":None,"alternatives":["鴨蛋"],"expiry_date":None}
+        assert recognized[1]["name"]=="高麗菜" and recognized[1]["confidence"] is None
         recipes=call("POST","/recipes/recommendations",data=data,token=u)
         assert len(recipes)==1 and recipes[0]["title"]=="番茄炒蛋"
         rid=recipes[0]["id"];assert call("GET",f"/recipes/{rid}",token=u)==recipes[0]

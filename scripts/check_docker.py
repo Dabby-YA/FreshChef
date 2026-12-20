@@ -91,6 +91,7 @@ def read_only(base, wait):
     assert spec["info"]["version"]=="1.3.6"
     assert request(base,"/openapi-v1.3.6.yaml")==(ROOT/"docs/FreshChef_API_V1.3.6.yaml").read_bytes()
     assert request(base,"/openapi-batch21.yaml")==(ROOT/"docs/FreshChef_API_V1.3.6_Batch21.yaml").read_bytes()
+    assert request(base,"/openapi-batch22.yaml")==(ROOT/"docs/FreshChef_API_V1.3.6_Batch22.yaml").read_bytes()
     assert request(base,"/openapi-batch20.yaml")==(ROOT/"docs/FreshChef_API_V1.3.6_Batch20.yaml").read_bytes()
     assert request(base,"/openapi-batch19.yaml")==(ROOT/"docs/FreshChef_API_V1.3.6_Batch19.yaml").read_bytes()
     print("PASS Swagger、61 項端點及歷史 YAML")

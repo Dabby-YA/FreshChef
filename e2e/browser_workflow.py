@@ -103,8 +103,20 @@ def run(browser, base, tag, password, admin_name, report):
             action(a,"POST","/ingredients/recognize",200,lambda:submit(a,"#recognize-form"))
             expect(a.locator("#candidate-0-0")).to_have_text("雞蛋")
             assert direct(a,"GET","/ingredients",200) == []
-            a.locator("#candidate-0-0").click()
+            expect(a.locator("#recognized")).to_contain_text("模型未提供信心度")
+            a.locator("#review-label-0").check()
+            a.locator("#candidate-0-1").click()
+            expect(a.locator("#review-name-0")).to_have_value("鴨蛋")
+            expect(a.locator("#review-label-0")).not_to_be_checked()
+            a.locator("#review-name-0").fill("雞蛋")
+            a.locator("#skip-1").click()
+            a.locator("#undo-1").click()
+            a.locator("#skip-1").click()
+            a.locator("#review-next-0").click()
             expect(a.locator("#ingredient-form [name=name]")).to_have_value("雞蛋")
+            expect(a.locator("#ingredient-form [name=expiry_date]")).to_have_value("")
+            expect(a.locator("#ingredient-form [name=storage]")).to_have_value("unknown")
+            assert direct(a,"GET","/ingredients",200) == []
         step("E2E-02 圖片候選與確認前不入庫（AI替身）",recognize)
 
         def inventory():
@@ -114,6 +126,9 @@ def run(browser, base, tag, password, admin_name, report):
             a.locator("#ingredient-form [name=storage]").select_option("refrigerated")
             row = action(a,"POST","/ingredients",201,lambda:submit(a,"#ingredient-form"))
             ident = row["id"]
+            expect(a.locator("#recognized")).to_contain_text("已登記")
+            expect(a.locator("#recognized")).to_contain_text("已略過")
+            a.get_by_role("link",name="查看已登記食材").click()
             expect(a.get_by_role("heading",name="食材詳細資料")).to_be_visible()
             a.get_by_role("link",name="修改食材",exact=True).click()
             a.locator("#ingredient-form [name=notes]").fill("E2E合成備註")

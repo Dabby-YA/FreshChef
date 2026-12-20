@@ -29,14 +29,15 @@ CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.5.yaml"
 BATCH17_CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.6.yaml"
 BATCH19_CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.6_Batch19.yaml"
 BATCH20_CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.6_Batch20.yaml"
-CURRENT_CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.6_Batch21.yaml"
+BATCH21_CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.6_Batch21.yaml"
+CURRENT_CONTRACT=ROOT/"docs"/"FreshChef_API_V1.3.6_Batch22.yaml"
 
 def failure(status,code,message):
     return JSONResponse({"success":False,"error":{"code":code,"message":message}},status_code=status)
 
 def create_app():
-    app=FastAPI(title="FreshChef AI｜Modern V1.3.6 Batch 21",version="1.3.6",
-                description="61 項 API；食材提醒日估算與來源管理，保留原操作與資料庫版本。")
+    app=FastAPI(title="FreshChef AI｜Modern V1.3.6 Batch 22",version="1.3.6",
+                description="61 項 API；影像辨識候選修正，保留原操作與資料庫版本。")
     app.add_middleware(ResponseSafetyMiddleware)
     app.state.monitor=Monitor()
     app.state.database_probe=DatabaseProbe()
@@ -96,6 +97,10 @@ def create_app():
         return FileResponse(BATCH20_CONTRACT,media_type="application/yaml")
 
     @app.get("/openapi-batch21.yaml",include_in_schema=False)
+    def batch21_contract():
+        return FileResponse(BATCH21_CONTRACT,media_type="application/yaml")
+
+    @app.get("/openapi-batch22.yaml",include_in_schema=False)
     def current_contract():
         return FileResponse(CURRENT_CONTRACT,media_type="application/yaml")
 
@@ -111,7 +116,7 @@ def create_app():
                      if path.startswith("/api/v1/") for method in methods}
         spec["paths"]={p:{m:op for m,op in methods.items() if (p,m) in implemented}
                        for p,methods in spec["paths"].items() if any((p,m) in implemented for m in methods)}
-        spec["info"]["description"]="Modern V1.3.6 Batch 21：保留 61 項操作；效期估算為備忘提醒，附來源與條件。本版 YAML：/openapi-batch21.yaml，歷史 YAML 保留。"
+        spec["info"]["description"]="Modern V1.3.6 Batch 22：保留 61 項操作；影像辨識候選由人工修正核對。本版 YAML：/openapi-batch22.yaml，歷史 YAML 保留。"
         spec["servers"]=[{"url":"/api/v1"}]
         app.openapi_schema=spec
         return spec

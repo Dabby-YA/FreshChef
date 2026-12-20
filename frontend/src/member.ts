@@ -28,7 +28,7 @@ function heading(page:Page,sub=''):string{
 const ctx:ViewContext={root,heading,go,toast,active:n=>n===epoch,bindForm:(id,fn)=>{const n=epoch;bindForm(id,()=>n===epoch,fn);}};
 const plans=createMealPlans(ctx),nutrition=createNutrition(ctx);
 const inventory=createInventory(ctx),home=createDashboard(ctx,plans),household=createHousehold(ctx),notifications=createNotifications(ctx);
-const recognition=createRecognition(ctx,name=>inventory.prefill(name)),recipes=createRecipes(ctx,()=>user?.id??null);
+const recognition=createRecognition(ctx,draft=>inventory.prefill(draft)),recipes=createRecipes(ctx,()=>user?.id??null);
 const market=createMarket(ctx),shopping=createShopping(ctx,x=>market.prefill(x.name,x.quantity,x.unit),items=>market.selectBasket(items));
 function shell(page:string){
   el('who').textContent='👤 '+(user?.display_name||'訪客');
@@ -58,15 +58,17 @@ function render(){
   if(!ready)return;
   const current=++epoch;
   let [page,sub,...extra]=(location.hash.slice(1)||'3').split('/');
-  if(extra.length||(sub&&!((['5','6','10','11','16','17'].includes(page)&&/^[1-9]\d*$/.test(sub))||(page==='13'&&sub==='selected')||(page==='4'&&sub==='expiring')||(page==='5'&&sub==='recognize')||(['14','15'].includes(page)&&sub.length<=1000)))){go(3);return;}
+  if(extra.length||(sub&&!((['5','6','10','11','16','17'].includes(page)&&/^[1-9]\d*$/.test(sub))||(page==='13'&&sub==='selected')||(page==='4'&&sub==='expiring')||(page==='5'&&['recognize','review'].includes(sub))||(['14','15'].includes(page)&&sub.length<=1000)))){go(3);return;}
   if(!Object.hasOwn(titles,page))page='3';
   if(!user&&!publicPages.includes(page)){go(1);return;}
   if(user&&publicPages.includes(page)){go(3);return;}
+  if(page!=='5'||sub!=='recognize')recognition.leave();
   shell(page);
   if(publicPages.includes(page))authPage(page);
   else if(page==='3'&&user)void home.show(current,user);
   else if(page==='4')void inventory.list(current,sub);
   else if(page==='5'&&sub==='recognize')recognition.show(current);
+  else if(page==='5'&&sub==='review')void inventory.editor(current,undefined,true);
   else if(page==='5')void inventory.editor(current,sub);
   else if(page==='6'&&sub)void inventory.detail(current,sub);
   else if(page==='6')go(4);
