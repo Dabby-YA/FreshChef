@@ -90,6 +90,7 @@ def read_only(base, wait):
         raise RuntimeError("原始 YAML 內容不一致")
     assert spec["info"]["version"]=="1.3.6"
     assert request(base,"/openapi-v1.3.6.yaml")==(ROOT/"docs/FreshChef_API_V1.3.6.yaml").read_bytes()
+    assert request(base,"/openapi-batch20.yaml")==(ROOT/"docs/FreshChef_API_V1.3.6_Batch20.yaml").read_bytes()
     assert request(base,"/openapi-batch19.yaml")==(ROOT/"docs/FreshChef_API_V1.3.6_Batch19.yaml").read_bytes()
     print("PASS Swagger、61 項端點及歷史 YAML")
     failure = json.loads(request(base, "/api/v1/users/me", status=401))

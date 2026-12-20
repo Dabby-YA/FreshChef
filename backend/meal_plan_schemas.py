@@ -7,6 +7,7 @@ from .inventory_schemas import StrictBody
 class MealPlanInput(StrictBody):
     budget: Decimal
     people: Annotated[int,Field(ge=1,le=12)]
+    use_preferences: Annotated[bool,Field(strict=True)]=True
 
     @field_validator("budget",mode="before")
     @classmethod

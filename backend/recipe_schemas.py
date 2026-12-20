@@ -16,6 +16,7 @@ class RecipeRequest(StrictBody):
     exclude_dislikes: bool=True
     allow_missing: bool=True
     prioritize_expiring: bool=True
+    use_preferences: Annotated[bool,Field(strict=True)]=True
     count: Annotated[int,Field(ge=1,le=5)]=3
     difficulty: Literal["all","easy","medium","hard"]="all"
 

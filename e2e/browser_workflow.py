@@ -42,10 +42,12 @@ def run(browser, base, tag, password, admin_name, report):
         print("PASS", name, flush=True)
         return out
 
-    def action(p, method, path, status, click):
+    def action(p, method, path, status, click, *, preference=None):
         with p.expect_response(lambda r: r.request.method == method and urlsplit(r.url).path == "/api/v1"+path) as result:
             click()
         response = result.value
+        if preference is not None:
+            assert response.request.post_data_json["use_preferences"] is preference
         assert response.status == status, f"{method} {path}: expected {status}, got {response.status}"
         envelope = response.json()
         assert envelope["success"] is (status < 400)
@@ -150,8 +152,10 @@ def run(browser, base, tag, password, admin_name, report):
             a.locator("#recipe-form [name=cuisine_codes][value=taiwanese]").check()
             a.locator("#recipe-form [name=cuisine_codes][value=japanese]").check()
             a.locator("#recipe-form [name=method_codes][value=stir_fry]").check()
+            expect(a.locator("#recipe-form [name=use_preferences]")).to_be_checked()
+            a.locator("#recipe-form [name=use_preferences]").uncheck()
             a.locator("#recipe-form [name=consent]").check()
-            rows = action(a,"POST","/recipes/recommendations",200,lambda:submit(a,"#recipe-form"))
+            rows = action(a,"POST","/recipes/recommendations",200,lambda:submit(a,"#recipe-form"),preference=False)
             assert rows[0]["cuisine_codes"]==["taiwanese"] and rows[0]["method_codes"]==["stir_fry"]
             rid = rows[0]["id"]
             assert rows[0]["title"]==RECIPE_NAME and any(not i["available"] for i in rows[0]["ingredients"])
@@ -283,8 +287,9 @@ def run(browser, base, tag, password, admin_name, report):
             action(a,"PUT",f"/kitchenware/{tool['id']}/ownership",200,lambda:a.locator(f"#tool-{tool['id']}").click())
             expect(a.locator(f"#tool-{tool['id']}")).to_have_text("取消擁有")
             goto(a,"16")
+            expect(a.locator("#plan-form [name=use_preferences]")).to_be_checked()
             a.locator("#plan-form [name=budget]").fill("1500")
-            plan=action(a,"POST","/meal-plans",201,lambda:submit(a,"#plan-form"))
+            plan=action(a,"POST","/meal-plans",201,lambda:submit(a,"#plan-form"),preference=True)
             ident=plan["id"]
             assert plan["scope"]=="dinner" and len(plan["days"])==7 and plan["estimated_total"]<=1500
             expect(a.get_by_role("heading",name=f"已保存計畫 #{ident}")).to_be_visible()

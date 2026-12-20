@@ -1,3 +1,21 @@
+# FreshChef AI V1.3.6 Modern｜Batch 20
+
+**Batch 20：料理偏好記憶與個人化推薦。** 智慧推薦與七餐規劃新增可關閉的偏好排序，從本人最近最多 100 筆已評價完成紀錄計算；不新增資料表或訓練模型。安全條件、預算與多樣性維持優先。保留 Batch17～19、61 支 API、33 張業務表及 Alembic 0003。
+
+**Batch 20 修補 1（2026-12-19）：** 本機多候選推論曾正確選出 R01，但食材中繼資料不符合庫存快照，觸發 503。模型仍決定候選 ID；對結構合法、ID 在候選內且原限制仍成立的成功選擇，由後端推導缺料／即期欄位再嚴格驗證。不替換 ID、不偽造 no_match 成功，不修改模型／資料庫／API。詳見 Batch20 驗收文件。
+
+**Batch 20 修補 2（2026-12-19）：** 真實 Batch03 在 27 種食材、10 道合格食譜的合成測試中，對多候選及較長的庫存輸入可能誤判 no_match。依實機診斷精簡每次候選相關的食材、即期清單；多候選合法 no_match 時，每次請求最多一次真實單候選重試（最高優先且已驗證合格）。再次拒絕仍保留空結果或先前已驗證推薦，不偽造成功、不放寬限制、不修改權重、API、DB。此版尚待 Windows 真實模型整合與 CI 複驗。
+
+**Batch 20 修補 3（2026-12-19，僅測試與文件）：** Windows Hotfix2 真實 LLM A/B、七晚餐偏好排序、獨立快照取回均通過；隔離 PostgreSQL 的會員偏好隔離測試因另一位會員有即期雞蛋，原斷言未關閉即期優先而失敗。修正測試輸入，分開驗證即期優先與會員偏好隔離，所有執行期程式、模型、API、資料庫及前端保持 Hotfix2 不變。仍需重新跑隔離 PostgreSQL 與 CI 才能封存。
+
+- [Batch 20 功能、偏好規則、Windows 累積升級與驗收](docs/BATCH20_PREFERENCES.md)
+- [Batch 20 API 契約（61 API）](docs/FreshChef_API_V1.3.6_Batch20.yaml)
+- [Batch 20 Postman collection](postman/FreshChef_Modern_Batch20.postman_collection.json)
+
+下方為歷史版本說明；最新規格以 Batch20 為準。本批仍須真人模型、Windows 與 GitHub CI 驗收。
+
+---
+
 # FreshChef AI V1.3.6 Modern｜Batch 19
 
 **Batch 19：料理五星偏好記錄。** 完成料理可選填 1～5 顆星；料理日記可修改或取消個別完成紀錄的評價。保留 Batch 18.1 公制換算、Batch 18 採買多選與賣場卡片、Batch 17 × LLM Batch 03。資料庫維持 33 張業務表，Alembic 0003 新增 nullable rating 欄位；原 API-001～060 保留，新增 API-061。

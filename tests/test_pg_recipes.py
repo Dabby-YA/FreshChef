@@ -135,6 +135,46 @@ def test_recipe_workflow(monkeypatch):
         call("POST",f"/recipes/{rid}/complete",409,{**rated,"rating":5},u)
         assert [r["rating"] for r in call("GET","/recipes/history",token=u)]==[2,None]
         assert call("GET","/recipes/history",token=v)==[]
+        # Batch20: same eligible candidates, same provider order; live ratings decide rank.
+        alternative={**base,"title":"清炒高麗菜","ingredients":[{"name":"高麗菜","quantity":150,"unit":"克"}]}
+        def preference_generate(system,context):
+            assert "use_preferences" not in context and "rating" not in context and "history" not in context
+            return {"recipes":[alternative,base]},"provider-double"
+        monkeypatch.setattr("backend.ai_provider.generate",preference_generate)
+        req={**data,"ingredient_ids":[tomato],"count":1}
+        path2=f"/recipes/history/{cid2}/rating"
+        assert call("POST","/recipes/recommendations",data=req,token=u)[0]["title"]=="清炒高麗菜"
+        call("PUT",path2,data={"rating":5},token=u)
+        assert call("POST","/recipes/recommendations",data=req,token=u)[0]["title"]=="番茄炒蛋"
+        assert call("POST","/recipes/recommendations",data={**req,"use_preferences":False},token=u)[0]["title"]=="清炒高麗菜"
+        call("POST","/recipes/recommendations",400,{**req,"use_preferences":"false"},u)
+        call("PUT",f"/kitchenware/{tool}/ownership",data={"owned":True},token=v)
+        # Member v owns an egg expiring in two days. Expiry remains a hard
+        # ranking priority even without a preference profile. Compare both
+        # preference settings with the other ranking input held constant.
+        assert call("POST","/recipes/recommendations",data={"servings":2,"count":1,"prioritize_expiring":True},token=v)[0]["title"]=="番茄炒蛋"
+        neutral_req={"servings":2,"count":1,"prioritize_expiring":False}
+        for use_preferences in (False,True):
+            assert call("POST","/recipes/recommendations",data={**neutral_req,"use_preferences":use_preferences},token=v)[0]["title"]=="清炒高麗菜"
+        assert call("GET","/recipes/history",token=v)==[]
+        call("PUT",path2,data={"rating":None},token=u)
+        assert call("POST","/recipes/recommendations",data=req,token=u)[0]["title"]=="清炒高麗菜"
+        call("PUT",path2,data={"rating":2},token=u)
+        # Remove the synthetic restriction, whose conservative oil/butter alias blocks all seven.
+        call("DELETE",f"/family/members/{member['id']}",token=u)
+        # Weekly API uses the same stored score, without rewriting earlier plans.
+        for t in tools:
+            if t["name"] in ("炒鍋","電鍋"):
+                call("PUT",f"/kitchenware/{t['id']}/ownership",data={"owned":True},token=u)
+        plan_req={"budget":1500,"people":2}
+        old_plan=call("POST","/meal-plans",201,{**plan_req,"use_preferences":False},u)
+        personalized=call("POST","/meal-plans",201,plan_req,u)
+        assert old_plan["days"][0]["title"]=="番茄雞蛋豆腐飯"
+        assert personalized["days"][0]["title"]!="番茄雞蛋豆腐飯"
+        assert len({d["title"] for d in personalized["days"]})==7
+        assert personalized["estimated_total"]<=1500
+        assert call("GET",f"/meal-plans/{old_plan['id']}",token=u)==old_plan
+        assert call("GET","/ingredients",token=u)==baseline
         with transaction() as s:
             assert s.scalar(text("SELECT rating FROM cooking_history WHERE id=:i"),{"i":cid2})==2
             assert s.scalar(text("SELECT rating FROM cooking_history WHERE id=:i"),{"i":cid}) is None
@@ -152,6 +192,7 @@ def test_recipe_workflow(monkeypatch):
                 uid=s.scalar(text("SELECT id FROM users WHERE email=:e"),{"e":email})
                 if uid is None: continue
                 for stmt in (
+                    "DELETE FROM weekly_meal_plans WHERE user_id=:uid",
                     "DELETE FROM ingredient_usage_logs WHERE user_id=:uid",
                     "DELETE FROM cooking_history WHERE user_id=:uid",
                     "DELETE FROM recipe_kitchenware WHERE recipe_id IN (SELECT id FROM recipes WHERE user_id=:uid)",

@@ -53,7 +53,8 @@ const rf=new FormData();rf.set('file',new File(['test'],'x.png',{type:'image/png
 const upload=recognitionForm(rf);assert.equal(upload.mode,'receipt');assert.deepEqual([...upload.data.keys()],['file']);
 console.log('PASS 辨識圖片告知與單一 multipart 檔案');
 const rec=new FormData();rec.set('servings','4');rec.set('count','3');rec.set('difficulty','easy');rec.set('consent','on');rec.append('ingredient_ids','1');rec.append('ingredient_ids','1');rec.set('exclude_dislikes','on');
-assert.deepEqual(recipePayload(rec),{servings:4,count:3,difficulty:'easy',ingredient_ids:[1],kitchenware_ids:[],member_ids:[],cuisine_codes:[],method_codes:[],exclude_dislikes:true,allow_missing:false,prioritize_expiring:false});
+assert.deepEqual(recipePayload(rec),{servings:4,count:3,difficulty:'easy',ingredient_ids:[1],kitchenware_ids:[],member_ids:[],cuisine_codes:[],method_codes:[],exclude_dislikes:true,allow_missing:false,prioritize_expiring:false,use_preferences:false});
+rec.set('use_preferences','on');assert.equal(recipePayload(rec).use_preferences,true);rec.delete('use_preferences');
 console.log('PASS 推薦選擇、人數、難度及布林值');
 rec.append('cuisine_codes','japanese');rec.append('cuisine_codes','thai');rec.append('method_codes','steam');
 assert.deepEqual(recipePayload(rec).cuisine_codes,['japanese','thai']);
@@ -175,7 +176,8 @@ const {planPayload,displayWeek,planID,planShoppingPayload,difference,hasDemo}=aw
 assert.equal(new URL('https://example.invalid'+nutritionQuery('番茄 & 蛋')).searchParams.get('q'),'番茄 & 蛋');
 assert.throws(()=>nutritionQuery(' '));assert.equal(nutrientText(null,'g'),'未提供');assert.equal(nutrientText(0,'g'),'0 g');
 console.log('PASS 營養查詢、缺值不等於零');
-const pf=new FormData();pf.set('budget','1000000.00');pf.set('people','12');assert.deepEqual(planPayload(pf),{budget:1000000,people:12});
+const pf=new FormData();pf.set('budget','1000000.00');pf.set('people','12');assert.deepEqual(planPayload(pf),{budget:1000000,people:12,use_preferences:false});
+pf.set('use_preferences','on');assert.equal(planPayload(pf).use_preferences,true);pf.delete('use_preferences');
 for(const v of ['0.99','1000000.01','1.001','1e3','-1']){pf.set('budget',v);assert.throws(()=>planPayload(pf));}
 pf.set('budget','200.10');pf.set('people','2.5');assert.throws(()=>planPayload(pf));
 console.log('PASS 七晚餐預算及人數（含上限）');

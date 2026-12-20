@@ -18,17 +18,23 @@ POOL = [
  ('番茄蔬菜豆腐飯','炒鍋',[('白米',90,'克'),('板豆腐',220,'克'),('牛番茄',120,'克'),('紅蘿蔔',80,'克'),('高麗菜',100,'克')],['用炒鍋加水煮飯。','豆腐及蔬菜炒熟後搭配。'])
 ]
 
-def build_plan(budget, people, tools, restrictions, offers):
-    """枚舉七餐組合，先最大化種類數，再最小化總整包成本。"""
+# Curated demonstration metadata: all seven are Taiwan-style home meals;
+# main cooking method is explicitly tagged, not inferred from tool alone.
+POOL_METHODS = ("stir_fry", "stir_fry", "steam", "stir_fry", "stir_fry", "steam", "stir_fry")
+
+def build_plan(budget, people, tools, restrictions, offers, *, preferences=None):
+    """Hard budget/eligibility; maximize diversity, then preference, then lower cost."""
+    scores=[]
     pool=[]
     quotes=defaultdict(list)
     for offer in offers:
         if offer['availability']!='out_of_stock' and offer['currency']=='TWD':
             quotes[(offer['product_name'],offer['unit'])].append(offer)
-    for title,tool,needs,steps in POOL:
+    for (title,tool,needs,steps),method in zip(POOL,POOL_METHODS,strict=True):
         needs=[*needs,('食用油',10,'毫升'),('鹽',1,'克')]
         if tool in tools and not conflict([title,*steps,*[n for n,_,_ in needs]],restrictions) and all((n,u) in quotes for n,_,u in needs):
             pool.append((title,tool,needs,steps))
+            scores.append(preferences.score(title,(n for n,_,_ in needs),("taiwanese",),(method,)) if preferences is not None else 0)
     best=None
     cache={}
     for combo in combinations_with_replacement(range(len(pool)),7):
@@ -49,15 +55,15 @@ def build_plan(budget, people, tools, restrictions, offers):
             if total>budget: break
             purchases.append(dict(name=name,quantity=qty,unit=unit,offer=quote['offer'],packs=quote['packs'],total=float(quote['total'])))
         else:
-            rank=(-diversity,total,combo)
+            rank=(-diversity,-sum(scores[i] for i in combo),total,combo)
             if best is None or rank<best[0]:
                 best=(rank,purchases)
     if best is None: raise NoFeasiblePlan('目前沒有符合預算、廚具、忌口及完整報價的七餐方案')
-    (_,total,combo),purchases=best
+    (_,_,total,combo),purchases=best
     remaining=Counter(combo)
     days=[]
     while remaining:
-        for i in sorted(remaining):
+        for i in sorted(remaining,key=lambda i:(-scores[i],i)):
             title,tool,needs,steps=pool[i]
             days.append(dict(day=len(days)+1,title=title,tool=tool,
                 ingredients=[dict(name=n,quantity=q*people,unit=u) for n,q,u in needs],

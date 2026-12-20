@@ -116,7 +116,7 @@ def test_recommend_pipeline_with_provider_double(monkeypatch):
         assert context["method_codes"]==["steam"]
         assert context["cuisine_catalog"]==CUISINES
         assert context["method_catalog"]==METHODS
-        assert "member_ids" not in context and "ingredient_ids" not in context
+        assert "member_ids" not in context and "ingredient_ids" not in context and "use_preferences" not in context
         return {"recipes":[{**BASE,"cuisine_codes":["italian"]},BASE]},"provider-double"
     def save(_s,uid,recid,recipe):
         assert (uid,recid)==(5,17)
@@ -124,6 +124,8 @@ def test_recommend_pipeline_with_provider_double(monkeypatch):
         return {"id":25,**recipe}
     monkeypatch.setattr(recipes,"authorized",authorized)
     monkeypatch.setattr(recipes,"snapshot",snapshot)
+    from backend.preferences import PreferenceProfile
+    monkeypatch.setattr(recipes,"load_profile",lambda s,uid:PreferenceProfile())
     monkeypatch.setattr(recipes,"save_recipe",save)
     monkeypatch.setattr(recipes.ai_provider,"generate",generate)
     body=RecipeRequest(servings=2,cuisine_codes=["thai","japanese"],method_codes=["steam"])

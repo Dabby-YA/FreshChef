@@ -112,7 +112,40 @@ def call_model(context):
     except (ValueError,TypeError):
         ai_provider.unavailable()
 
-def recommend_candidates(data,foods,tools,restrictions,today,*,predict=None):
+def verified_selection(context,prediction):
+    """Accept only a model-selected eligible ID; derive inventory facts locally.
+
+    The model is a selector, not the source of inventory facts. A structurally
+    valid selection may misreport missing or expiring ingredients. Recompute
+    those fields from the server-owned shortlist and snapshot, then run the
+    original strict constraints validator again. Never substitute another ID
+    or convert no_match, malformed output, or transport failure into success.
+    """
+    try:
+        schema,safe,_=check_output(context,prediction)
+        if not schema:
+            ai_provider.unavailable()
+        if safe:
+            return prediction
+        if prediction["status"]!="ok" or prediction["reason_code"]=="constraints_not_met":
+            ai_provider.unavailable()
+        entry=next((c for c in context["candidates"] if c["id"]==prediction["recipe_id"]),None)
+        if entry is None:
+            ai_provider.unavailable()
+        names=set(entry["ingredients"])
+        missing=sorted(names-set(context["inventory"]))
+        used=sorted(names&set(context["expiring"]))
+        corrected=dict(status="ok",recipe_id=entry["id"],
+                       missing_ingredients=missing,used_expiring=used,
+                       reason_code="expiry_priority" if used else "best_match")
+        schema,safe,_=check_output(context,corrected)
+        if not(schema and safe):
+            ai_provider.unavailable()
+        return corrected
+    except (TypeError,ValueError,KeyError,AttributeError):
+        ai_provider.unavailable()
+
+def recommend_candidates(data,foods,tools,restrictions,today,*,predict=None,preferences=None):
     """Shortlist eligible entries, then genuinely use Batch03 for selection."""
     pool=eligible(data,foods,tools,restrictions)
     predict=predict or call_model
@@ -126,24 +159,45 @@ def recommend_candidates(data,foods,tools,restrictions,today,*,predict=None):
     def priority(pair):
         e,_=pair
         ns={n for n,_,_ in e["ingredients"]}
-        return (-len(ns&exp),len(ns-inv),e["id"])
-    chosen=[]
-    for _ in range(min(data["count"],len(pool))):
-        shortlist=sorted(pool,key=priority)[:4]
+        score=preferences.score(e["title"],(n for n,_,_ in e["ingredients"]),
+                                (e["cuisine"],),(e["method"],)) if preferences is not None else 0
+        return (-len(ns&exp),len(ns-inv),-score,e["id"])
+    def model_context(shortlist):
         candidates=[public(e) for e,_ in shortlist]
-        context=dict(inventory=inventory,expiring=urgent,
+        needed={n for p in candidates for n in p["ingredients"]}
+        # Remove irrelevant inventory facts without changing eligibility,
+        # missing ingredients or expiry priority for any offered candidate.
+        return dict(inventory=sorted(inv&needed),expiring=sorted(exp&needed),
             cuisine=CUISINES[data["cuisine_codes"][0]] if len(data["cuisine_codes"])==1 else "不限",
             method=METHODS[data["method_codes"][0]] if len(data["method_codes"])==1 else "不限",
             difficulty=DIFFICULTY.get(data["difficulty"],"不限"),
             equipment=sorted({e["tool"] for e,_ in shortlist}),allergies=[],
             avoid=[],max_missing=max(len(set(p["ingredients"])-inv) for p in candidates) if data["allow_missing"] else 0,
             candidates=candidates)
+    chosen=[]
+    retry_used=False
+    for _ in range(min(data["count"],len(pool))):
+        ranked=sorted(pool,key=priority)
+        shortlist=ranked[:4]
+        # When peers at the best inventory/expiry priority differ in preference,
+        # send the highest-scoring tier first, even when there are fewer than 4 peers.
+        # Lower-rated dishes remain eligible for later rounds. The model must
+        # still choose a valid candidate and can decline; never manufacture a hit.
+        peers=[p for p in ranked if priority(p)[:2]==priority(ranked[0])[:2]]
+        if len(peers)>1 and priority(peers[0])[2]!=priority(peers[-1])[2]:
+            shortlist=[p for p in peers if priority(p)[2]==priority(peers[0])[2]][:4]
         # All personal restrictions are enforced before the local model; no private names sent.
-        prediction=predict(context)
-        try: schema,safe,exact=check_output(context,prediction)
-        except (TypeError,ValueError,KeyError,AttributeError): ai_provider.unavailable()
-        if not schema or not safe: ai_provider.unavailable()
-        # False rejection is safe: no substitute or fake recommendation.
+        context=model_context(shortlist)
+        prediction=verified_selection(context,predict(context))
+        # Batch03 may falsely decline a multi-candidate context. Retry once per
+        # request with the best already-eligible candidate, using real inference.
+        # Never retry malformed/unsafe responses or transport failures.
+        if prediction["status"]=="no_match" and len(shortlist)>1 and not retry_used:
+            retry_used=True
+            shortlist=shortlist[:1]
+            context=model_context(shortlist)
+            prediction=verified_selection(context,predict(context))
+        # A final rejection remains empty (or keeps earlier verified choices).
         if prediction["status"]=="no_match": break
         hit=next((p for p in shortlist if p[0]["id"]==prediction["recipe_id"]),None)
         if hit is None: ai_provider.unavailable()

@@ -69,10 +69,11 @@ def validate_candidate(raw,data,foods,tools,restrictions):
         ingredients=rows,steps=c.steps,required_kitchenware=[tool_map[i] for i in ids],warnings=warnings,tool_ids=ids,
         cuisine_codes=c.cuisine_codes,method_codes=c.method_codes)
 
-def rank_recipes(recipes,data,foods,today):
-    if data["prioritize_expiring"]:
-        urgent={r["id"] for r in foods if r["expiry_date"]<=today+timedelta(days=3)}
-        recipes.sort(key=lambda r:-sum(i["ingredient_id"] in urgent for i in r["ingredients"]))
+def rank_recipes(recipes,data,foods,today,*,preferences=None):
+    urgent={r["id"] for r in foods if r["expiry_date"]<=today+timedelta(days=3)} if data["prioritize_expiring"] else set()
+    # Stable tie order preserves the original provider order on a cold start.
+    recipes.sort(key=lambda r:(-sum(i["ingredient_id"] in urgent for i in r["ingredients"]),
+                               -preferences.recipe_score(r) if preferences is not None else 0))
     return recipes[:data["count"]]
 
 def completion_hash(data:CompleteRecipe,ident:int):

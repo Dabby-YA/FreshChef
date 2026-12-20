@@ -12,6 +12,7 @@ from .recipe_schemas import RecipeRequest,CompleteRecipe,CookingRating
 from .recipe_rules import (SYSTEM,PROMPT_VERSION,norm,conflict,validate_candidate,rank_recipes,completion_hash)
 from . import ai_provider, batch03_recipes
 from .recipe_classifications import CUISINES,METHODS
+from .preferences import load_profile
 
 router=APIRouter(prefix="/api/v1")
 
@@ -57,8 +58,9 @@ def recommend(body:RecipeRequest,claims:Member):
     today=today_tw()
     with authorized(claims) as (s,u,_):
         foods,tools,restrictions=snapshot(s,u.id,data,today)
+        preferences=load_profile(s,u.id) if body.use_preferences else None
     # 不持有資料庫交易等待外部模型。只傳必要的食材/廚具/限制，不傳人名或帳密。
-    context={k:v for k,v in data.items() if not k.endswith("_ids")}
+    context={k:v for k,v in data.items() if not k.endswith("_ids") and k!="use_preferences"}
     context.update(ingredients=[{"name":r["name"],"expiring":r["expiry_date"]<=today+timedelta(days=3)} for r in foods],
                    kitchenware=tools,restrictions=restrictions,
                    cuisine_codes=data["cuisine_codes"],method_codes=data["method_codes"],
@@ -67,7 +69,7 @@ def recommend(body:RecipeRequest,claims:Member):
     if batch03:
         from .db import database_url
         batch03_recipes.assert_local_target(database_url())
-        response,model=batch03_recipes.recommend_candidates(data,foods,tools,restrictions,today)
+        response,model=batch03_recipes.recommend_candidates(data,foods,tools,restrictions,today,preferences=preferences)
     else:
         response,model=ai_provider.generate(SYSTEM,context)
     if set(response)!={"recipes"} or not isinstance(response["recipes"],list) or len(response["recipes"])>20:
@@ -82,7 +84,9 @@ def recommend(body:RecipeRequest,claims:Member):
             except (ValidationError,ValueError,OverflowError): malformed+=1;continue
             if recipe is not None: valid.append(recipe)
         if response["recipes"] and malformed==len(response["recipes"]): ai_provider.unavailable()
-        final=rank_recipes(valid,data,foods,today)
+        # Refresh rating evidence after inference; stale rankings never bypass validation.
+        preferences=load_profile(s,u.id) if body.use_preferences else None
+        final=rank_recipes(valid,data,foods,today,preferences=preferences)
         rec=Recommendation(user_id=u.id,request_json=data,model=model,prompt_version=batch03_recipes.PROMPT_VERSION if batch03 else PROMPT_VERSION,
                            status="success" if final else "empty")
         s.add(rec);s.flush()

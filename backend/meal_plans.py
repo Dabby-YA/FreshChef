@@ -11,6 +11,7 @@ from .shopping import merge_pending,shopping_list
 from .shopping_schemas import ConfirmedItems
 from .meal_plan_schemas import MealPlanInput
 from .meal_plan_rules import build_plan,NoFeasiblePlan
+from .preferences import load_profile
 
 router=APIRouter(prefix="/api/v1")
 
@@ -31,8 +32,9 @@ def create(data:MealPlanInput,claims:Member):
         tools=set(s.scalars(select(Kitchenware.name).join(UserKitchenware,UserKitchenware.kitchenware_id==Kitchenware.id)
             .where(UserKitchenware.user_id==u.id,Kitchenware.active.is_(True))
             .with_for_update(read=True,of=Kitchenware)))
+        preferences=load_profile(s,u.id) if data.use_preferences else None
         try:
-            total,days,purchases=build_plan(data.budget,data.people,tools,restrictions,get_offers(s))
+            total,days,purchases=build_plan(data.budget,data.people,tools,restrictions,get_offers(s),preferences=preferences)
         except NoFeasiblePlan as exc:fail(422,"NO_FEASIBLE_PLAN",str(exc))
         # 每個報價完整複製到 JSONB，不透過外鍵重新計價。
         row=WeeklyMealPlan(user_id=u.id,budget=data.budget,people=data.people,scope="dinner",

@@ -58,6 +58,11 @@ def main():
     assert historical==spec
     current=operations(yaml.safe_load(source("docs/FreshChef_API_V1.3.6_Batch19.yaml")))
     assert current==routes
+    new_spec=yaml.safe_load(source("docs/FreshChef_API_V1.3.6_Batch20.yaml"))
+    assert operations(new_spec)==routes
+    for schema in ("RecipeRequest","MealPlanInput"):
+        p=new_spec["components"]["schemas"][schema]
+        assert p["properties"]["use_preferences"]["default"] is True and "use_preferences" not in p["required"]
     assert set(routes)-set(spec)=={("/recipes/history/{cooking_id}/rating","put")}
     assert "CHECK (rating BETWEEN 1 AND 5)" in source("database/003_cooking_rating.sql")
     extension=tables(source("database/002_recipe_classifications.sql"))
@@ -81,6 +86,8 @@ def main():
     assert {v["name"] for g in latest["item"] for v in g["item"]}==expected
     batch19=json.loads(source("postman/FreshChef_Modern_Batch19.postman_collection.json"))
     assert {v["name"] for g in batch19["item"] for v in g["item"]}==expected|{"API-061 PUT /recipes/history/{cooking_id}/rating"}
+    batch20=json.loads(source("postman/FreshChef_Modern_Batch20.postman_collection.json"))
+    assert {v["name"] for g in batch20["item"] for v in g["item"]}==expected|{"API-061 PUT /recipes/history/{cooking_id}/rating"}
     print("PASS 61 項 Postman 請求與原 60 項對應（靜態）")
     print("5/5 PASS；PostgreSQL、ORM、Vite 實際執行另行驗證。")
 

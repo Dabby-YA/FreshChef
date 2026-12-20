@@ -37,7 +37,7 @@ export function recipePayload(f:FormData){
   if(!Number.isInteger(servings)||servings<1||servings>12||!Number.isInteger(count)||count<1||count>5||!Object.hasOwn(difficulty,diff))throw Error('人數、筆數或難度不合法');
   if(!f.has('consent'))throw Error('請確認 AI 資料處理告知');
   return {servings,count,difficulty:diff,ingredient_ids:positiveIDs(f,'ingredient_ids'),kitchenware_ids:positiveIDs(f,'kitchenware_ids'),
-    member_ids:positiveIDs(f,'member_ids'),cuisine_codes:filterCodes(f,'cuisine_codes',cuisines),method_codes:filterCodes(f,'method_codes',methods),exclude_dislikes:f.has('exclude_dislikes'),allow_missing:f.has('allow_missing'),prioritize_expiring:f.has('prioritize_expiring')};
+    member_ids:positiveIDs(f,'member_ids'),cuisine_codes:filterCodes(f,'cuisine_codes',cuisines),method_codes:filterCodes(f,'method_codes',methods),exclude_dislikes:f.has('exclude_dislikes'),allow_missing:f.has('allow_missing'),prioritize_expiring:f.has('prioritize_expiring'),use_preferences:f.has('use_preferences')};
 }
 /** 1～5 星；未選擇不算 0 星，舊客戶端可省略。 */
 export function ratingPayload(f:FormData):{rating:number|null}{
@@ -117,7 +117,8 @@ export function createRecipes({root,heading,go,toast,active,bindForm}:ViewContex
         '<label class="check-row"><input type="checkbox" name="exclude_dislikes" checked>排除忌口與不喜歡食材（選定成員的過敏原始終排除）</label>'+
         '<label class="check-row"><input type="checkbox" name="allow_missing" checked>允許推薦缺少的食材</label>'+
         '<label class="check-row"><input type="checkbox" name="prioritize_expiring" checked>優先使用即將到期食材</label>'+
-        '<p class="notice">會將必要食材名稱、廚具及飲食限制傳給伺服器設定的 AI（可能是外部供應商），不傳家人姓名或帳密。請確認同意再送出。過敏字串比對有限，仍須人工核對。</p>'+
+        '<label class="check-row"><input type="checkbox" name="use_preferences" checked>依我的料理偏好推薦</label><p class="muted">依最近最多 100 筆已評價的料理紀錄調整排序；高星優先、低星降低、3 星中性。未評價不計入。即期與限制仍優先；可取消勾選使用原排序。</p>'+
+        '<p class="notice">會將必要食材名稱、廚具及飲食限制傳給伺服器設定的 AI（可能是外部供應商），不傳家人姓名、帳密、星級或完整料理日記。偏好可能影響候選清單及回傳排序。請確認同意再送出。過敏字串比對有限，仍須人工核對。</p>'+
         '<label class="check-row"><input type="checkbox" name="consent" required>我確認可傳送上述資料給設定的 AI</label>'+errorBlock+
         '<div class="bar"><button class="primary" type="submit">產生料理推薦</button>'+link(21,'料理日記')+'</div><p id="recipe-progress" class="muted"></p></form>';
       bindForm('recipe-form',async(f,alive)=>{
@@ -156,7 +157,7 @@ export function createRecipes({root,heading,go,toast,active,bindForm}:ViewContex
       const r=await api<Recipe>('member','/recipes/'+id);
       if(!active(n))return;
       if(completed&&completedRecipe===id){
-        root.innerHTML=heading(11,'料理完成')+'<div class="card"><h2>已保存料理紀錄 #'+E(completed.cooking_id)+'</h2>'+completed.updated_ingredients.map(x=>'<p>'+E(x.name)+'：'+(x.stock_status==='depleted'?'已用完':'有剩餘')+'</p>').join('')+'<p class="muted">可在料理日記查看或修改本次評價。</p>'+link(21,'查看料理日記')+'<button id="another" type="button">開始另一次料理</button></div>';
+        root.innerHTML=heading(11,'料理完成')+'<div class="card"><h2>已保存料理紀錄 #'+E(completed.cooking_id)+'</h2>'+completed.updated_ingredients.map(x=>'<p>'+E(x.name)+'：'+(x.stock_status==='depleted'?'已用完':'有剩餘')+'</p>').join('')+'<p class="muted">可在料理日記查看、修改或取消本次評價，下次啟用偏好推薦時會重新計算。</p>'+link(21,'查看料理日記')+'<button id="another" type="button">開始另一次料理</button></div>';
         el('another').onclick=()=>{completed=null;completedRecipe='';go('11/'+id);};return;
       }
       const pending=readPending(id);

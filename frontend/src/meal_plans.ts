@@ -16,7 +16,7 @@ export function planPayload(f:FormData){
   if(a.length>20)throw Error('預算超出上限');
   const cents=BigInt(a)*100n+BigInt(b.padEnd(2,'0')),people=Number(p);
   if(cents<100n||cents>100000000n||!Number.isInteger(people)||people<1||people>12)throw Error('預算 1～1000000 元、人數 1～12');
-  return {budget:Number(cents)/100,people};
+  return {budget:Number(cents)/100,people,use_preferences:f.has('use_preferences')};
 }
 export function displayWeek(v:string){
   if(!/^\d{4}-\d{2}-\d{2}$/.test(v)||v<'0001-01-01')throw Error('請選擇有效日期');
@@ -76,7 +76,7 @@ export function createMealPlans({root,heading,go,active,toast,bindForm}:ViewCont
       const existing=getPlan(target);
       root.innerHTML=heading(16,'七天晚餐 · 規則式預算計算與保存')+
         '<form id="week-select" class="card form"><label>顯示週（選任一天，對應周一）<input name="week" type="date" required value="'+E(target)+'"></label>'+errorBlock+'<button type="submit">切換顯示週</button><p class="muted">日期與計畫對應僅留於本頁工作階段；重新整理後請用計畫編號讀取並重新選週。</p></form>'+
-        '<div class="household-grid"><form id="plan-form" class="card form"><h2>建立新計畫</h2><label>七餐採買預算（TWD）<input name="budget" type="number" min="1" max="1000000" step="0.01" required placeholder="例如 1500"></label><label>用餐人數<input name="people" type="number" min="1" max="12" step="1" required value="'+E(settings.servings)+'"></label>'+errorBlock+'<button type="submit" class="primary">產生並保存計畫</button><p class="muted">至少需適合的廚具與全部食材報價。<a href="#7">設定我的廚具</a> · <a href="#19">設定家庭限制</a></p></form>'+
+        '<div class="household-grid"><form id="plan-form" class="card form"><h2>建立新計畫</h2><label>七餐採買預算（TWD）<input name="budget" type="number" min="1" max="1000000" step="0.01" required placeholder="例如 1500"></label><label>用餐人數<input name="people" type="number" min="1" max="12" step="1" required value="'+E(settings.servings)+'"></label><label class="check-row"><input type="checkbox" name="use_preferences" checked>依我的料理偏好排餐</label><p class="muted">在預算及家庭限制內，優先維持多樣性，再依評價調整菜色與順序。既有計畫不會被改寫。</p>'+errorBlock+'<button type="submit" class="primary">產生並保存計畫</button><p class="muted">至少需適合的廚具與全部食材報價。<a href="#7">設定我的廚具</a> · <a href="#19">設定家庭限制</a></p></form>'+
         '<form id="restore-plan" class="card form"><h2>取回已保存計畫</h2><label>計畫編號<input name="id" type="number" min="1" step="1" required></label>'+errorBlock+'<button type="submit">讀取並顯示於本週</button><p class="muted">原契約只有依 ID 讀取，沒有歷史列表。請記下建立計畫編號。</p></form></div>'+disclaimer+
         (existing?displayPlan(existing):'<div class="card">本分頁尚未為此週選定計畫。不代表資料庫沒有已存計畫。</div>');
       bindForm('week-select',async(f,alive)=>{const w=displayWeek(value(f,'week'));if(alive()){selectWeek(w);go(16);}});
